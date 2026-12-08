@@ -171,6 +171,19 @@ FORM.endSession = async (d, f) => {
   toast('Sessão encerrada'); ptab = d.texto.trim() ? 'evolucao' : 'geral'; location.hash = 'paciente-' + f.dataset.p;
 };
 
+/* ---------- tempo real: agenda e portal se atualizam sozinhos ---------- */
+let rtCanal = null, rtTimer = null;
+function tempoReal() {
+  try {
+    if (rtCanal || !sb.channel) return;
+    const reage = () => { clearTimeout(rtTimer); rtTimer = setTimeout(() => { if (!$('#ov').classList.contains('on')) render(); }, 400); };
+    rtCanal = sb.channel('mudancas').on('postgres_changes', { event: '*', schema: 'public', table: 'sessions' }, reage)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'pix_charges' }, p => {
+        const el = $('#md [data-pix]'); if (p.new && p.new.status === 'pago' && el && el.dataset.pix === p.new.id) pixConfirmado(p.new); else reage();
+      }).subscribe();
+  } catch (_) { /* sem tempo real: a tela atualiza ao navegar */ }
+}
+
 /* ---------- boot ---------- */
 let booting = false;
 async function boot() {
@@ -188,6 +201,7 @@ async function boot() {
     if (ME.role === 'paciente' && ME.patient_id) { const pt = await q(sb.from('patients').select('nome,nome_social').eq('id', ME.patient_id).maybeSingle()); ME.nome = pt?.nome_social || pt?.nome || ''; }
     if (/access_token|error=/.test(location.hash)) history.replaceState(null, '', location.pathname);
     shell(); await render();
+    tempoReal();
   } catch (e) { console.error(e); showLogin(e.message); }
   finally { booting = false; }
 }

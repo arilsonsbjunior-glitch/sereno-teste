@@ -107,12 +107,26 @@ function qrImg(txt) {
   try { const g = window.qrcode(0, 'M'); g.addData(txt); g.make(); return `<img src="${g.createDataURL(6, 2)}" alt="QR Code Pix" style="width:min(260px,70vw);height:auto;image-rendering:pixelated;border-radius:16px;background:#fff;padding:6px">`; }
   catch (_) { return '<div class="empty">Não foi possível desenhar o QR Code. Use o código copia e cola abaixo.</div>'; }
 }
+let pixWatch = null;
+async function pixPago(c) {
+  const ss = await q(sb.from('sessions').select('id,pago').in('id', c.session_ids));
+  return ss.length && ss.every(s => s.pago);
+}
+function pixConfirmado(c) {
+  clearInterval(pixWatch); pixWatch = null;
+  if (!$('#ov').classList.contains('on') || !$('#md [data-pix="' + c.id + '"]')) return;
+  $('#md').innerHTML = `<div style="display:grid;justify-items:center;text-align:center;gap:12px;padding:10px 0"><div class="okmark" aria-hidden="true">✓</div><h2 style="margin:0">Pagamento confirmado</h2><p class="mut" style="margin:0">${brl(c.valor)} recebido. ${c.session_ids.length === 1 ? 'A sessão está confirmada' : 'As sessões estão confirmadas'} na agenda${isStaff() ? '' : ', e a sala de vídeo abre 15 minutos antes do horário'}.</p><button class="pri" data-a="close" style="margin-top:8px">Pronto</button></div>`;
+  toast('Pagamento confirmado'); render();
+}
 function showPix(c, staff) {
   const auto = c.provedor === 'mercadopago';
-  openModal(`<h2>Pix · ${brl(c.valor)}</h2>
+  clearInterval(pixWatch);
+  if (auto) pixWatch = setInterval(async () => { if (!$('#md [data-pix="' + c.id + '"]')) { clearInterval(pixWatch); return; } try { if (await pixPago(c)) pixConfirmado(c); } catch (_) { /* tenta de novo */ } }, 4000);
+  openModal(`<h2 data-pix="${c.id}">Pix · ${brl(c.valor)}</h2>
   <div style="display:grid;justify-items:center;gap:10px;margin-bottom:14px">${qrImg(c.copia_cola)}<span class="sm mut">Abra o app do seu banco, escolha Pix → Ler QR Code.</span></div>
   <label>Pix copia e cola<textarea readonly style="min-height:96px;font-size:13px;word-break:break-all">${esc(c.copia_cola)}</textarea></label>
-  <div class="banner" style="margin-top:12px">${auto ? 'A confirmação é automática: assim que o pagamento cair, a sessão fica paga e a sala é liberada.' : 'Depois de pagar, a psicóloga confirma o recebimento e a sessão fica paga.'}${c.expira_em ? ` Este código vale até <b>${fDT(c.expira_em)}</b>.` : ''} Ele fica salvo na sua tela de Pagamentos.</div>
+  ${auto ? '<div class="row" style="gap:10px;margin-top:12px"><span class="pulse" aria-hidden="true"></span><span class="sm">Aguardando o pagamento… esta tela confirma sozinha.</span></div>' : ''}
+  <div class="banner" style="margin-top:12px">${auto ? 'A confirmação é automática: assim que o pagamento cair, a sessão fica confirmada na agenda e a sala é liberada.' : 'Depois de pagar, a psicóloga confirma o recebimento e a sessão fica paga.'}${c.expira_em ? ` Este código vale até <b>${fDT(c.expira_em)}</b>.` : ''} Ele fica salvo na sua tela de Pagamentos.</div>
   <div class="row end">${window.DEMO && !staff ? `<button data-a="demoPix" data-id="${c.id}">Simular pagamento aprovado</button>` : ''}<button data-a="close">Fechar</button><button class="pri" data-a="copy" data-t="${esc(c.copia_cola)}">Copiar código</button></div>`);
 }
 

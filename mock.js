@@ -56,10 +56,10 @@ function brCode(ch,nome,cid,val,tx){let p=tlv('00','01')+tlv('26',tlv('00','br.g
 function pix(ids){const ss=DB.sessions.filter(x=>ids.includes(x.id)&&!x.pago&&x.pag_metodo!=='isento');if(!ss.length)return{erro:'Essas sessões já estão pagas'};
  const sid=ss.map(x=>x.id).sort(),tot=ss.reduce((a,x)=>a+ +x.valor,0);DB.pix_charges=DB.pix_charges||[];
  const ex=DB.pix_charges.find(c=>c.status==='pendente'&&c.session_ids.slice().sort().join()===sid.join());if(ex)return ex;
- const s=ST(),c={id:'px'+Math.random().toString(36).slice(2,9),patient_id:ss[0].patient_id,session_ids:sid,valor:tot,provedor:'chave',status:'pendente',created_at:new Date().toISOString(),copia_cola:brCode(s.pix,s.pix_nome||s.nome,s.pix_cidade||s.cidade,tot,'SER'+Math.random().toString(36).slice(2,12).toUpperCase())};
- DB.pix_charges.push(c);SAVE();return c}
-window.DEMO_PIX_PAY=id=>{const c=(DB.pix_charges||[]).find(x=>x.id===id);if(!c)return;c.status='pago';DB.sessions.filter(x=>c.session_ids.includes(x.id)).forEach(x=>Object.assign(x,{pago:true,pag_metodo:'pix',pago_em:new Date().toISOString()}));SAVE()};
-function pagar(ids){const ss=DB.sessions.filter(x=>ids.includes(x.id));ss.forEach(x=>Object.assign(x,{pago:true,pag_metodo:'pix',pago_em:new Date().toISOString()}));SAVE();return{url:'#pagamentos?status=approved',enviado:true}}
+ const s=ST(),c={id:'px'+Math.random().toString(36).slice(2,9),patient_id:ss[0].patient_id,session_ids:sid,valor:tot,provedor:'mercadopago',status:'pendente',created_at:new Date().toISOString(),expira_em:new Date(Date.now()+864e5).toISOString(),copia_cola:brCode(s.pix,s.pix_nome||s.nome,s.pix_cidade||s.cidade,tot,'SER'+Math.random().toString(36).slice(2,12).toUpperCase())};
+ DB.pix_charges.push(c);SAVE();setTimeout(()=>{if(c.status==='pendente'&&document.querySelector('#md [data-pix="'+c.id+'"]'))DEMO_PIX_PAY(c.id)},9000);return c}
+window.DEMO_PIX_PAY=id=>{const c=(DB.pix_charges||[]).find(x=>x.id===id);if(!c)return;c.status='pago';DB.sessions.filter(x=>c.session_ids.includes(x.id)).forEach(x=>Object.assign(x,{pago:true,pag_metodo:'pix',pago_em:new Date().toISOString(),status:x.status==='agendada'?'confirmada':x.status}));SAVE()};
+function pagar(ids){const ss=DB.sessions.filter(x=>ids.includes(x.id));ss.forEach(x=>Object.assign(x,{pago:true,pag_metodo:'cartao',pago_em:new Date().toISOString(),status:x.status==='agendada'?'confirmada':x.status}));SAVE();return{url:'#pagamentos?status=approved',enviado:true}}
 class QB{constructor(t){this.t=t;this.f=[];this.op='select';this.o=[];}
  select(){return this} insert(v){this.op='insert';this.v=v;return this} update(v){this.op='update';this.v=v;return this} upsert(v){this.op='upsert';this.v=v;return this} delete(){this.op='delete';return this}
  eq(k,v){this.f.push(r=>String(r[k])===String(v));return this} neq(k,v){this.f.push(r=>String(r[k])!==String(v));return this}
