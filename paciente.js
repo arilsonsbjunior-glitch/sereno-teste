@@ -8,6 +8,10 @@ const quandoRel = d => {
   const dd = Math.round((startDay(d) - startDay(new Date())) / 864e5);
   return dd === 1 ? 'amanhã' : `em ${dd} dias`;
 };
+const maxRem = () => (INFO.max_remarcacoes ?? 1);
+const antecOk = s => D(s.inicio) - new Date() >= (+INFO.politica_cancel_h || 24) * 36e5;
+const podeRemarcar = s => (s.remarcacoes || 0) < maxRem() && antecOk(s);
+const motivoSemRemarcar = s => (s.remarcacoes || 0) >= maxRem() ? 'Já remarcada uma vez. Para mudar de novo, fale com sua psicóloga.' : !antecOk(s) ? `Menos de ${+INFO.politica_cancel_h || 24} h para a sessão: para remarcar ou cancelar, fale com sua psicóloga.` : '';
 const pagoOk = s => s.pago || s.pag_metodo === 'isento';
 
 VIEWS.inicio = async () => {
@@ -60,23 +64,27 @@ VIEWS.sessoes = async () => {
   const fut = ss.filter(s => D(s.inicio) > new Date(now - 90 * 6e4) && !['cancelada', 'remarcada'].includes(s.status)).reverse();
   const pas = ss.filter(s => !fut.includes(s)).slice(0, 20);
   return `<div class="top"><h1>Minhas sessões</h1><button class="pri" data-a="book">Reservar horário</button></div>
-  <p class="mut" style="margin:-10px 6px 0">Escolha um horário livre na agenda. ${INFO.cancelar_sem_pagamento !== false ? `O pagamento deve ser feito até ${+INFO.prazo_pagamento_h || 24} horas antes da sessão; sem ele, o horário é liberado.` : ''} A sala online abre só para sessões pagas.</p>
-  <section class="glass sec"><h2>Próximas</h2><div class="list">${fut.map(s => `<div class="pill"><span class="grow"><b class="cap">${fDiaLongo(s.inicio)}</b> · <span class="num">${fHora(s.inicio)}</span><br><span class="sm mut">${s.modo} · <span class="s-${s.status}">${s.status}</span></span> ${payTag(s)}${exigePrazo(s) ? `<br><span class="sm p-pendente">Pague até ${fDT(prazoDe(s))} para garantir o horário</span>` : ''}</span>
-   <span class="row" style="justify-content:flex-end">${s.status === 'agendada' ? `<button class="sm" data-a="confirm" data-id="${s.id}">Confirmar</button>` : ''}<button class="sm" data-a="book" data-sid="${s.id}">Remarcar</button><button class="sm danger" data-a="pcancel" data-id="${s.id}">Cancelar</button></span></div>`).join('') || '<div class="empty">Nenhuma sessão marcada.</div>'}</div>
+  <p class="mut" style="margin:-10px 6px 0">Escolha um horário livre na agenda. Cada sessão pode ser remarcada uma vez, com ${+INFO.politica_cancel_h || 24} h de antecedência. ${INFO.cancelar_sem_pagamento !== false ? `O pagamento deve ser feito até ${+INFO.prazo_pagamento_h || 24} horas antes da sessão; sem ele, o horário é liberado.` : ''} A sala online abre só para sessões pagas.</p>
+  <section class="glass sec"><h2>Próximas</h2><div class="list">${fut.map(s => `<div class="pill"><span class="grow"><b class="cap">${fDiaLongo(s.inicio)}</b> · <span class="num">${fHora(s.inicio)}</span><br><span class="sm mut">${s.modo} · <span class="s-${s.status}">${s.status}</span></span> ${payTag(s)}${exigePrazo(s) ? `<br><span class="sm p-pendente">Pague até ${fDT(prazoDe(s))} para garantir o horário</span>` : ''}${motivoSemRemarcar(s) ? `<br><span class="sm mut">${motivoSemRemarcar(s)}</span>` : ''}</span>
+   <span class="row" style="justify-content:flex-end">${s.status === 'agendada' ? `<button class="sm" data-a="confirm" data-id="${s.id}">Confirmar</button>` : ''}${podeRemarcar(s) ? `<button class="sm" data-a="book" data-sid="${s.id}">Remarcar</button>` : ''}${antecOk(s) ? `<button class="sm danger" data-a="pcancel" data-id="${s.id}">Cancelar</button>` : ''}</span></div>`).join('') || '<div class="empty">Nenhuma sessão marcada.</div>'}</div>
    <p class="sm mut" style="margin-top:12px">${esc(INFO.politica_texto || '')}</p></section>
   <section class="glass sec"><h2>Anteriores</h2><table class="stack"><thead><tr><th>Data</th><th>Situação</th><th>Pagamento</th></tr></thead><tbody>${pas.map(s => `<tr><td class="nw">${fDT(s.inicio)}</td><td class="s-${s.status}">${s.status}</td><td>${payTag(s) || '—'}</td></tr>`).join('') || '<tr><td colspan="3" class="mut">Nenhuma ainda.</td></tr>'}</tbody></table></section>`;
 };
 ACT.book = async el => {
   const sid = el.dataset.sid || '';
+  if (sid) {
+    const s0 = await q(sb.from('sessions').select('*').eq('id', sid).single());
+    if (!podeRemarcar(s0)) { toast(motivoSemRemarcar(s0), true); return; }
+  }
   const L = await q(sb.rpc('free_slots', { dias: 30 }));
   if (!L.length) { openModal(`<h2>Sem horários livres</h2><p>Não há horários disponíveis nos próximos 30 dias. Fale com sua psicóloga.</p><div class="row end"><button class="pri" data-a="close">Ok</button></div>`); return; }
   const g = {}; L.forEach(t => { const k = ymd(D(t)); (g[k] = g[k] || []).push(t); });
-  openModal(`<h2>${sid ? 'Escolha o novo horário' : 'Agendar sessão'}</h2><div class="slots">${Object.keys(g).slice(0, 14).map(k => `<div><div class="d">${fDiaLongo(parseYmd(k))}</div><div class="row">${g[k].map(t => `<button class="sm" data-a="pickSlot" data-ts="${t}" data-sid="${sid}">${fHora(t)}</button>`).join('')}</div></div>`).join('')}</div><div class="row end"><button data-a="close">Fechar</button></div>`);
+  openModal(`<h2>${sid ? 'Escolha o novo horário' : 'Agendar sessão'}</h2>${sid ? '<div class="banner" style="margin-bottom:14px">Atenção: cada sessão pode ser remarcada <b>só uma vez</b> pelo portal.</div>' : ''}<div class="slots">${Object.keys(g).slice(0, 14).map(k => `<div><div class="d">${fDiaLongo(parseYmd(k))}</div><div class="row">${g[k].map(t => `<button class="sm" data-a="pickSlot" data-ts="${t}" data-sid="${sid}">${fHora(t)}</button>`).join('')}</div></div>`).join('')}</div><div class="row end"><button data-a="close">Fechar</button></div>`);
 };
 ACT.pickSlot = el => {
   const t = el.dataset.ts, sid = el.dataset.sid;
   confirmBox(`${sid ? 'Remarcar para' : 'Agendar'} <b>${fDiaLongo(t)} às ${fHora(t)}</b>?`, async () => {
-    if (sid) { await q(sb.rpc('patient_reschedule', { sid, novo: t })); toast('Sessão remarcada'); render(); return; }
+    if (sid) { await q(sb.rpc('patient_reschedule', { sid, novo: t })); fn('notificar', { tipo: 'remarcacao', session_id: sid }).catch(() => {}); toast('Sessão remarcada'); render(); return; }
     const nid = await q(sb.rpc('patient_book', { novo: t }));
     fn('notificar', { tipo: 'agendamento', session_id: nid }).catch(() => {});
     render();

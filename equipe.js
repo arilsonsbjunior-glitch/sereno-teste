@@ -124,6 +124,7 @@ ACT.openSession = async el => {
   }
   const ps = payStatus(s);
   openModal(`<h2>${esc(s.patients?.nome)}</h2><p class="mut" style="margin-top:-8px">${fDiaLongo(s.inicio)} · ${fHora(s.inicio)} · ${s.modo} ${payTag(s)}</p>
+  ${s.remarcacoes ? `<div class="banner" style="margin-bottom:10px">O paciente já usou a remarcação pelo portal (${s.remarcacoes}x).</div>` : ''}
   ${s.origem === 'paciente' ? `<div class="banner" style="margin-bottom:14px">Reservada pelo paciente no portal.${s.cancelada_por === 'sem_pagamento' ? ' Cancelada automaticamente: o pagamento não foi feito no prazo.' : exigePrazo(s) ? ` Prazo para pagar: <b>${fDT(prazoDe(s))}</b>; depois disso o horário é liberado.` : ''}</div>` : ''}
   <div><span class="sm mut">Situação</span><div class="row" style="margin-top:6px">${['agendada', 'confirmada', 'realizada', 'falta', 'cancelada'].map(k => `<button type="button" class="sm ${s.status === k ? 'pri' : ''}" data-a="setStatus" data-id="${s.id}" data-k="${k}">${k}</button>`).join('')}</div></div>
   <div class="note" style="margin-top:16px"><span class="meta">Pagamento · ${brl(s.valor)}</span>${s.pago || s.pag_metodo === 'isento'
@@ -399,6 +400,7 @@ VIEWS.ajustes = async () => {
   <section class="glass sec"><h2>Consultório</h2><form data-f="settings" class="fg">${F.map(([k, l]) => `<label class="${k === 'app_url' ? 'w' : ''}">${l}<input name="${k}" value="${esc(ST[k] || '')}" ${k === 'app_url' ? `placeholder="${esc(appBase().replace(/\/$/, ''))}"` : ''}></label>`).join('')}
    <label>Duração padrão (min)<input type="number" name="dur_padrao" value="${ST.dur_padrao}" min="10"></label><label>Valor padrão (R$)<input type="number" step="0.01" name="valor_padrao" value="${ST.valor_padrao}"></label>
    <label>Antecedência para cancelar (horas)<input type="number" name="politica_cancel_h" value="${ST.politica_cancel_h}" min="0"></label>
+   <label>Remarcações permitidas pelo portal (por sessão)<input type="number" name="max_remarcacoes" value="${ST.max_remarcacoes ?? 1}" min="0" max="5"></label>
    <label>Prazo para pagar antes da sessão (horas)<input type="number" name="prazo_pagamento_h" value="${ST.prazo_pagamento_h ?? 24}" min="1" max="168"></label>
    <label class="chk" style="align-self:end"><input type="checkbox" name="cancelar_sem_pagamento" ${ST.cancelar_sem_pagamento !== false ? 'checked' : ''}> Liberar o horário se o paciente não pagar no prazo</label><label class="chk" style="align-self:end"><input type="checkbox" name="resumo_diario" ${ST.resumo_diario ? 'checked' : ''}> Receber a agenda do dia por e-mail às 7h</label>
    <label class="w">Política de cancelamento (aparece para o paciente)<textarea name="politica_texto" style="min-height:80px">${esc(ST.politica_texto || '')}</textarea></label>
@@ -418,7 +420,7 @@ async function loadIntegr() {
   el.innerHTML = I.map(([n, ok, t]) => `<div class="pill"><span class="tag ${ok ? 'p-pago' : 'p-pendente'}">${ok ? 'ativo' : 'não configurado'}</span><span class="grow"><b>${n}</b>${ok ? '' : `<br><span class="sm mut">${t}</span>`}</span></div>`).join('');
 }
 FORM.settings = async d => {
-  const u = { ...d, resumo_diario: !!d.resumo_diario, cancelar_sem_pagamento: !!d.cancelar_sem_pagamento, prazo_pagamento_h: +d.prazo_pagamento_h || 24, dur_padrao: +d.dur_padrao || 50, valor_padrao: +d.valor_padrao || 0, politica_cancel_h: +d.politica_cancel_h || 0 };
+  const u = { ...d, resumo_diario: !!d.resumo_diario, cancelar_sem_pagamento: !!d.cancelar_sem_pagamento, prazo_pagamento_h: +d.prazo_pagamento_h || 24, max_remarcacoes: d.max_remarcacoes === '' ? 1 : Math.max(0, +d.max_remarcacoes), dur_padrao: +d.dur_padrao || 50, valor_padrao: +d.valor_padrao || 0, politica_cancel_h: +d.politica_cancel_h || 0 };
   await q(sb.from('settings').update(u).eq('id', 1)); INFO = await q(sb.rpc('public_info')); toast('Ajustes salvos'); shell(); render();
 };
 FORM.disp = async d => {
