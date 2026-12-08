@@ -1,6 +1,8 @@
 // Supabase falso, só para testar a interface localmente.
 (function(){
-window.DEMO={role:'psi'};const UID=()=>({psi:'u-psi',sec:'u-sec',pac:'u-pac'}[DEMO.role]);
+window.DEMO={role:null,out:false};try{DEMO.role=localStorage.getItem('sereno-teste-papel')}catch(_){}
+DEMO.entrar=r=>{DEMO.role=r;DEMO.out=false;try{localStorage.setItem('sereno-teste-papel',r)}catch(_){}};
+DEMO.sair=()=>{DEMO.role=null;try{localStorage.removeItem('sereno-teste-papel')}catch(_){}};const UID=()=>({psi:'u-psi',sec:'u-sec',pac:'u-pac'}[DEMO.role]||'u-psi');
 const now=new Date(); const iso=(d)=>d.toISOString(); const day=(n,h=10)=>{const d=new Date();d.setDate(d.getDate()+n);d.setHours(h,0,0,0);return d};
 const P=[['p1','Marina Alves Costa','media'],['p2','Rafael Nunes','baixa'],['p3','Júlia Prado Lima','alta']].map(([id,nome,cx],i)=>({id,nome,email:id+'@x.com',tel:'2799911223'+i,status:'ativo',complexidade:cx,valor:180,modo:i?'online':'presencial',nasc:'1990-'+String(now.getMonth()+1).padStart(2,'0')+'-1'+i,created_at:iso(day(-40)),cpf:'000.000.000-0'+i,user_id:i===0?'u-pac':null}));
 const S=[];let k=0;
@@ -80,5 +82,5 @@ window.supabase={createClient:()=>({from:t=>new QB(t),
  rpc:async(n,a)=>{ if(n==='public_info'){const s=DB.settings[0];return{data:{app_nome:s.app_nome,nome:s.nome,crp:s.crp,cpf:s.cpf,cidade:s.cidade,pix:s.pix,politica_cancel_h:24,politica_texto:s.politica_texto,prazo_pagamento_h:s.prazo_pagamento_h,cancelar_sem_pagamento:s.cancelar_sem_pagamento,max_remarcacoes:s.max_remarcacoes??1},error:null}}
    if(RPC[n])return RPC[n](a); return{data:null,error:null}},
  functions:{invoke:async(n,o)=>{const b=o&&o.body||{};const d=n==='notificar'?{resend:false,mercadopago:true,webhook:false,daily:false,cron:true,app_url:'',enviado:false}:n==='sala'?sala(b.session_id):n==='pagamento'?pagar(b.session_ids||[]):n==='pix'?pix(b.session_ids||[]):{};return{data:d,error:null}}},
- auth:{getSession:async()=>({data:{session:DEMO.out?null:{user:{id:UID()}}}}),onAuthStateChange:()=>{},signInWithOtp:async()=>({error:null}),signOut:async()=>{DEMO.out=true;return{}}}})};
+ auth:{getSession:async()=>({data:{session:(DEMO.out||!DEMO.role)?null:{user:{id:UID()}}}}),onAuthStateChange:()=>{},signInWithOtp:async()=>({error:null}),signOut:async()=>{DEMO.sair();return{}}}})};
 })();

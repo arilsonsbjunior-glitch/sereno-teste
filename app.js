@@ -24,26 +24,71 @@ const ALLOW = {
   paciente: ['inicio', 'sessoes', 'pagamentos', 'humor', 'formularios', 'documentos', 'sala']
 };
 
-/* ---------- login ---------- */
+/* ---------- login: primeiro pergunta quem é ---------- */
+// Frases do lado direito da tela de entrada. Troque à vontade (uma por linha).
+const FRASES = [
+  'Cuidar de quem cuida começa por uma agenda em paz.',
+  'Menos planilhas. Mais presença.',
+  'Cada sessão no seu tempo, cada pagamento no seu lugar.',
+  'Seu consultório, organizado com leveza.',
+  'Um espaço seguro também é feito de detalhes.'
+];
+let fraseTimer = null;
+function loginShell(conteudo) {
+  clearInterval(fraseTimer);
+  $('#root').innerHTML = `<div class="login"><section class="lpane"><div class="lin">${conteudo}</div></section>
+  <aside class="lside" aria-hidden="true"><i class="b b1"></i><i class="b b2"></i><i class="b b3"></i><i class="b b4"></i>
+   <div class="lmark">${esc(INFO.app_nome || 'Sereno')}</div><p class="frase" id="frase">${esc(FRASES[0])}</p><div class="fdots">${FRASES.map((_, i) => `<span class="${i ? '' : 'on'}"></span>`).join('')}</div></aside></div>`;
+  let i = 0;
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) fraseTimer = setInterval(() => {
+    const el = $('#frase'); if (!el) { clearInterval(fraseTimer); return; }
+    i = (i + 1) % FRASES.length; el.classList.add('out');
+    setTimeout(() => { el.textContent = FRASES[i]; el.classList.remove('out'); $$('.fdots span').forEach((s, k) => s.classList.toggle('on', k === i)); }, 600);
+  }, 5000);
+}
+let LOGIN_TIPO = null;
+try { LOGIN_TIPO = localStorage.getItem('login-tipo'); } catch (_) { /* */ }
+const ICO_PRO = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M12 11v5M9.5 13.5h5"/></svg>';
+const ICO_PAC = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>';
 function showLogin(msg) {
   ME = null;
-  $('#root').innerHTML = `<div class="login"><div class="card glass">
-   <div class="mut" style="font-weight:700;color:var(--ac2)">${esc(INFO.app_nome || 'Consultório')}</div>
-   <h1>Entrar</h1><p class="mut" style="margin:0 0 18px">Digite seu e-mail. Enviaremos um link de acesso — sem senha.</p>
+  const nm = esc(INFO.app_nome || 'Sereno');
+  if (!LOGIN_TIPO) {
+    loginShell(`
+     <div class="lbrand">${nm}</div>
+     <h1>Bem-vindo</h1><p class="mut" style="margin:0 0 22px">Como você quer entrar?</p>
+     ${msg ? `<div class="banner warn" style="margin-bottom:14px">${esc(msg)}</div>` : ''}
+     <div class="list">
+      <button class="choice" data-a="loginTipo" data-t="pro" aria-label="Sou psicóloga ou da equipe do consultório">${ICO_PRO}<span class="grow"><b>Sou psicóloga</b><span>Profissional ou equipe do consultório</span></span><span aria-hidden="true">→</span></button>
+      <button class="choice" data-a="loginTipo" data-t="pac" aria-label="Sou paciente">${ICO_PAC}<span class="grow"><b>Sou paciente</b><span>Minhas sessões, pagamentos e diário</span></span><span aria-hidden="true">→</span></button>
+     </div>
+     <p class="sm mut" style="margin:20px 0 0"><a href="privacidade.html">Privacidade</a>${window.DEMO ? ' · <a href="#" data-a="demoReset">Zerar dados de teste</a>' : ''}</p>`);
+    return;
+  }
+  const pro = LOGIN_TIPO === 'pro';
+  const demoEmail = pro ? 'ana@consultorio.com' : 'marina@email.com';
+  loginShell(`
+   <button class="sm" data-a="loginTipo" data-t="" style="margin-bottom:18px">← Voltar</button>
+   <div class="lbrand">${nm} · ${pro ? 'Área da psicóloga' : 'Portal do paciente'}</div>
+   <h1>${pro ? 'Entrar' : 'Olá!'}</h1><p class="mut" style="margin:0 0 18px">${window.DEMO ? 'Versão de teste: entra direto, sem senha.' : (pro ? 'Digite seu e-mail profissional. Enviaremos um link de acesso, sem senha.' : 'Digite o e-mail que você informou à sua psicóloga. Enviaremos um link de acesso, sem senha.')}</p>
    ${msg ? `<div class="banner warn" style="margin-bottom:14px">${esc(msg)}</div>` : ''}
-   <form data-f="login" class="list"><label>E-mail<input type="email" name="email" autocomplete="email" required></label><button class="pri">Receber link de acesso</button></form>
-   <p class="sm mut" style="margin:18px 0 0">Pacientes: use o e-mail cadastrado pela sua psicóloga. <a href="privacidade.html">Privacidade</a></p></div></div>`;
+   <form data-f="login" class="list"><label>E-mail<input type="email" name="email" autocomplete="email" required value="${window.DEMO ? demoEmail : ''}"></label>
+   ${window.DEMO && pro ? '<label>Entrar como<select name="papel"><option value="psi">Psicóloga</option><option value="sec">Secretária</option></select></label>' : ''}
+   <button class="pri">${window.DEMO ? 'Entrar' : 'Receber link de acesso'}</button></form>`);
 }
+ACT.loginTipo = el => { LOGIN_TIPO = el.dataset.t || null; try { LOGIN_TIPO ? localStorage.setItem('login-tipo', LOGIN_TIPO) : localStorage.removeItem('login-tipo'); } catch (_) { /* */ } showLogin(); };
 FORM.login = async (d, f) => {
   const email = d.email.trim().toLowerCase();
+  if (window.DEMO) { window.DEMO.entrar(LOGIN_TIPO === 'pro' ? (d.papel || 'psi') : 'pac'); boot(); return; }
   const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: appBase(), shouldCreateUser: true } });
   if (error) throw new Error(traduz(error.message));
   f.outerHTML = `<div class="banner">Enviamos um link para <b>${esc(email)}</b>. Abra o e-mail neste aparelho e toque em “Entrar”. O link vale por pouco tempo.</div>`;
 };
-ACT.logout = async () => { await sb.auth.signOut(); location.hash = ''; showLogin(); };
+ACT.logout = async () => { LOGIN_TIPO = null; try { localStorage.removeItem('login-tipo'); } catch (_) { /* */ } await sb.auth.signOut(); try { history.replaceState(null, '', location.pathname + location.search); } catch (_) { location.hash = ''; } showLogin(); };
 
 /* ---------- casca e rotas ---------- */
 function shell() {
+  clearInterval(fraseTimer);
   const nav = NAV[ME.role];
   const papel = { psicologo: INFO.crp || 'Psicóloga', secretaria: 'Secretária', paciente: 'Paciente' }[ME.role];
   const nm = INFO.app_nome || 'Consultório';
