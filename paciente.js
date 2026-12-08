@@ -48,7 +48,14 @@ VIEWS.inicio = async () => {
 };
 ACT.confirm = async el => { await q(sb.rpc('patient_confirm', { sid: el.dataset.id })); toast('Presença confirmada'); render(); };
 ACT.moodQuick = async el => { await q(sb.from('mood').upsert({ patient_id: ME.patient_id, dia: ymd(new Date()), nota: +el.dataset.n }, { onConflict: 'patient_id,dia' })); toast('Registrado. Obrigada!'); render(); };
-ACT.pay = async el => {
+ACT.pay = el => {
+  const ids = el.dataset.ids;
+  openModal(`<h2>Como você quer pagar?</h2><div class="list">
+   <button class="pill" data-a="pixNew" data-ids="${ids}"><span class="grow"><b>Pix</b><br><span class="sm mut">QR Code e copia e cola, salvos no app</span></span>→</button>
+   <button class="pill" data-a="payCard" data-ids="${ids}"><span class="grow"><b>Cartão de crédito</b><br><span class="sm mut">Pagamento seguro pelo Mercado Pago</span></span>→</button></div>
+   <div class="row end"><button data-a="close">Voltar</button></div>`);
+};
+ACT.payCard = async el => {
   el.disabled = true;
   try { const r = await fn('pagamento', { session_ids: el.dataset.ids.split(',') }); location.href = r.url; }
   catch (e) {
@@ -92,18 +99,24 @@ ACT.pickSlot = el => {
       const pz = new Date(D(t).getTime() - (+INFO.prazo_pagamento_h || 24) * 36e5);
       openModal(`<h2>Horário reservado</h2><p><b class="cap">${fDiaLongo(t)}</b> às <b>${fHora(t)}</b>.</p>
       <div class="banner">Para garantir o horário, faça o pagamento até <b>${fDiaLongo(pz)} às ${fHora(pz)}</b>.${INFO.cancelar_sem_pagamento !== false ? ' Depois disso, o horário volta a ficar livre.' : ''} O link da sala de vídeo é liberado assim que o pagamento é confirmado.</div>
-      <div class="row end"><button data-a="close">Pagar depois</button><button class="pri" data-a="pay" data-ids="${nid}">Pagar agora · Pix ou cartão</button></div>`);
+      <div class="row end"><button data-a="close">Pagar depois</button><button class="pri" data-a="pay" data-ids="${nid}">Pagar agora</button></div>`);
     }, 60);
   }, sid ? 'Remarcar' : 'Reservar', false);
 };
 ACT.pcancel = el => confirmBox(`Cancelar esta sessão?<br><span class="sm mut">${esc(INFO.politica_texto || '')}</span>`, async () => { await q(sb.rpc('patient_cancel', { sid: el.dataset.id })); toast('Sessão cancelada'); render(); }, 'Cancelar sessão');
 
 VIEWS.pagamentos = async () => {
-  const ss = await q(sb.from('sessions').select('*').eq('tipo', 'sessao').not('status', 'in', '(cancelada,remarcada)').order('inicio', { ascending: false }).limit(80));
+  const [ss, px] = await Promise.all([
+    q(sb.from('sessions').select('*').eq('tipo', 'sessao').not('status', 'in', '(cancelada,remarcada)').order('inicio', { ascending: false }).limit(80)),
+    q(sb.from('pix_charges').select('*').order('created_at', { ascending: false }).limit(20))
+  ]);
+  const pagas = new Set(ss.filter(s => s.pago).map(s => s.id));
+  const pixAb = px.filter(c => c.status === 'pendente' && !c.session_ids.every(i => pagas.has(i)) && (!c.expira_em || D(c.expira_em) > new Date()));
   const ab = ss.filter(s => ['pendente', 'vencido', 'aberto'].includes(payStatus(s))).reverse(), pg = ss.filter(s => s.pago);
   return `<div class="top"><h1>Pagamentos</h1></div>
-  <section class="glass sec"><h2>Em aberto</h2>${ab.length ? `<form data-f="paySel" class="list">${ab.map(s => `<label class="pill" style="cursor:pointer"><input type="checkbox" name="s_${s.id}" ${['pendente', 'vencido'].includes(payStatus(s)) || ab.indexOf(s) === 0 ? 'checked' : ''}><span class="grow"><b class="cap">${fDiaLongo(s.inicio)}</b> · ${fHora(s.inicio)}<br>${payTag(s)}${exigePrazo(s) ? ` <span class="sm p-pendente">até ${fDT(prazoDe(s))}</span>` : ''}</span>${brlh(s.valor)}</label>`).join('')}<div class="row end"><button class="pri">Pagar selecionadas com Pix ou cartão</button></div></form>` : '<div class="empty">Tudo pago. Obrigada!</div>'}
-   ${INFO.pix ? `<p class="sm mut" style="margin-top:12px">Prefere Pix direto? Chave: <b>${esc(INFO.pix)}</b> <button class="sm" data-a="copy" data-t="${esc(INFO.pix)}">Copiar</button></p>` : ''}</section>
+  ${pixAb.length ? `<section class="glass sec hero"><h2>Seus códigos Pix</h2><div class="list">${pixAb.map(c => `<button class="pill" data-a="pixOpen" data-id="${c.id}"><span class="grow"><b>${brl(c.valor)}</b> · ${c.session_ids.length} ${c.session_ids.length === 1 ? 'sessão' : 'sessões'}<br><span class="sm mut">Gerado em ${fDT(c.created_at)}${c.expira_em ? ' · vale até ' + fDT(c.expira_em) : ''}</span></span>Ver QR Code →</button>`).join('')}</div></section>` : ''}
+  <section class="glass sec"><h2>Em aberto</h2>${ab.length ? `<form data-f="paySel" class="list">${ab.map(s => `<label class="pill" style="cursor:pointer"><input type="checkbox" name="s_${s.id}" ${['pendente', 'vencido'].includes(payStatus(s)) || ab.indexOf(s) === 0 ? 'checked' : ''}><span class="grow"><b class="cap">${fDiaLongo(s.inicio)}</b> · ${fHora(s.inicio)}<br>${payTag(s)}${exigePrazo(s) ? ` <span class="sm p-pendente">até ${fDT(prazoDe(s))}</span>` : ''}</span>${brlh(s.valor)}</label>`).join('')}<div class="row end"><button class="pri">Pagar selecionadas</button></div></form>` : '<div class="empty">Tudo pago. Obrigada!</div>'}
+</section>
   <section class="glass sec"><h2>Pagos</h2><table class="stack"><thead><tr><th>Sessão</th><th>Pago em</th><th class="n">Valor</th><th></th></tr></thead><tbody>${pg.map(s => `<tr><td class="nw">${fDT(s.inicio)}</td><td>${s.pago_em ? fData(s.pago_em) : '—'}${s.pag_metodo ? ' · ' + esc(s.pag_metodo) : ''}</td><td class="n">${brlh(s.valor)}</td><td class="n"><button class="sm" data-a="precibo" data-id="${s.id}">Recibo</button></td></tr>`).join('') || '<tr><td colspan="4" class="mut">Nenhum pagamento ainda.</td></tr>'}</tbody></table></section>`;
 };
 FORM.paySel = async () => {

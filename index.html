@@ -5,10 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sereno · versão de teste</title>
 <meta name="claude:search" content="Demonstração de um aplicativo de gestão de consultório de psicologia com dados de exemplo. Alterna entre a visão da psicóloga, da secretária e do paciente: painel, agenda, pacientes com prontuário, escalas e documentos, financeiro e portal do paciente com pagamento, humor e formulários. Visual de vidro fosco sobre verde-sálvia com acento lilás.">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0b0c12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sereno">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;450;500;550;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=6">
+<link rel="stylesheet" href="app.css?v=7">
 <style>
 .demo{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:40;display:flex;gap:6px;align-items:center;padding:6px 8px 6px 14px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:700;box-shadow:var(--sh);max-width:calc(100vw - 16px)}
 .demo button{min-height:34px;padding:4px 12px;font-size:13px;background:transparent;color:var(--bg);border-color:transparent}
@@ -24,21 +30,23 @@
 <div class="ov" id="ov"><div class="md glass" id="md" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status"></div>
 <div id="print"></div>
-<script src="config.js?v=6"></script>
-<script src="mock.js?v=6"></script>
-<script src="core.js?v=6"></script>
-<script src="equipe.js?v=6"></script>
-<script src="paciente.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="config.js?v=7"></script>
+<script src="mock.js?v=7"></script>
+<script src="core.js?v=7"></script>
+<script src="equipe.js?v=7"></script>
+<script src="paciente.js?v=7"></script>
+<script src="app.js?v=7"></script>
 <script>
 {
   ACT.logout = () => toast('Versão de teste: entrada direta, sem login.');
+  ACT.demoPix = el => { DEMO_PIX_PAY(el.dataset.id); closeModal(); toast('Pagamento simulado: sessão paga e sala liberada.'); render(); };
   const bar = document.querySelector('.demo');
   bar.addEventListener('click', e => {
     if (e.target.id === 'rst') { if (window.confirm ? true : true) { DEMO_RESET(); location.reload(); } return; }
     const b = e.target.closest('button[data-r]'); if (!b) return;
     bar.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
-    DEMO.role = b.dataset.r; DEMO.out = false; ME = null; wk = 0; ptab = 'geral';
+    closeModal(); DEMO.role = b.dataset.r; DEMO.out = false; ME = null; wk = 0; ptab = 'geral';
     try { location.hash = ''; } catch (_) {}
     boot();
   });

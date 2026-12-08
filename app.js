@@ -49,10 +49,30 @@ function shell() {
   const nm = INFO.app_nome || 'Consultório';
   $('#root').innerHTML = `<div class="app"><aside class="rail"><div class="rtop"><div class="brand"><span class="lf">${esc(nm)}</span><span class="bmini" aria-hidden="true">${esc(nm[0] || 'S')}</span><small>${ME.role === 'paciente' ? 'Portal do paciente' : 'Gestão clínica'}</small></div><button class="railtg" data-a="railToggle" aria-label="Recolher ou abrir o menu"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button></div>
   <nav class="nav" aria-label="Principal">${nav.map(([k, l, s]) => `<a href="#${k}" data-k="${k}" aria-label="${l}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg><span class="lf">${l}</span><span class="ls">${s || l}</span></a>`).join('')}</nav>
+  <button class="instalar" data-a="install" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg><span class="lf">Instalar o app</span></button>
   <div class="who"><span class="av wav" aria-hidden="true">${esc(ini(ME.role === 'psicologo' ? (INFO.nome || ME.email) : (ME.nome || ME.email)))}</span><div class="wtx"><b>${esc(ME.role === 'psicologo' ? (INFO.nome || ME.email) : (ME.nome || ME.email))}</b><span class="mut">${esc(papel)}</span><br><button class="sm" style="margin-top:10px" data-a="logout">Sair</button></div></div></aside>
   <main class="main" id="main"></main></div>`;
   document.title = INFO.app_nome || 'Consultório';
+  syncInstall();
 }
+/* ---------- app instalável ---------- */
+let INSTALL = null;
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function installBanner() {
+  let off = false; try { off = localStorage.getItem('install-off') === '1'; } catch (_) { /* */ }
+  if (off || standalone() || !(INSTALL || isIOS()) || innerWidth > 760) return '';
+  return `<div class="banner row between" id="instBan" style="flex-wrap:nowrap"><span>Instale o app no seu celular para abrir com um toque.</span><span class="row" style="flex-wrap:nowrap"><button class="sm pri" data-a="install">Instalar</button><button class="sm" data-a="installOff" aria-label="Dispensar">✕</button></span></div>`;
+}
+ACT.installOff = () => { try { localStorage.setItem('install-off', '1'); } catch (_) { /* */ } const b = $('#instBan'); if (b) b.remove(); };
+function syncInstall() { const b = $('.instalar'); if (b) b.hidden = standalone() || !(INSTALL || isIOS()); }
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); INSTALL = e; syncInstall(); if (innerWidth <= 760 && $('#main') && !$('#instBan')) $('#main').insertAdjacentHTML('afterbegin', installBanner()); });
+window.addEventListener('appinstalled', () => { INSTALL = null; syncInstall(); toast('App instalado'); });
+ACT.install = async () => {
+  if (INSTALL) { INSTALL.prompt(); try { await INSTALL.userChoice; } catch (_) { /* */ } INSTALL = null; syncInstall(); return; }
+  openModal(`<h2>Instalar no iPhone</h2><ol style="padding-left:20px;line-height:1.8;margin:0"><li>Abra este endereço no <b>Safari</b>.</li><li>Toque em <b>Compartilhar</b> (o quadrado com a seta para cima).</li><li>Escolha <b>Adicionar à Tela de Início</b> e toque em <b>Adicionar</b>.</li></ol><p class="mut">O ícone aparece junto com seus outros apps e abre em tela cheia.</p><div class="row end"><button class="pri" data-a="close">Entendi</button></div>`);
+};
+if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (_) { /* moldura sem suporte */ } }
 try { if (localStorage.getItem('rail-min') === '1') document.documentElement.classList.add('rail-min'); } catch (_) { /* sem armazenamento */ }
 ACT.railToggle = () => { const on = document.documentElement.classList.toggle('rail-min'); try { localStorage.setItem('rail-min', on ? '1' : '0'); } catch (_) { /* sem armazenamento */ } };
 function route() {
@@ -74,7 +94,7 @@ async function render() {
   try {
     const html = await VIEWS[view](arg);
     if (n !== renderN) return;
-    $('#main').innerHTML = html;
+    $('#main').innerHTML = installBanner() + html;
     AFTER.forEach(f => { try { f(); } catch (e) { console.error(e); } });
   } catch (e) {
     console.error(e);

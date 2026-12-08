@@ -102,6 +102,20 @@ const prazoDe = s => new Date(D(s.inicio).getTime() - (+INFO.prazo_pagamento_h |
 const exigePrazo = s => s.origem === 'paciente' && INFO.cancelar_sem_pagamento !== false && !s.pago && s.pag_metodo !== 'isento';
 const aReceber = s => ['pendente', 'vencido'].includes(payStatus(s));
 
+/* ---------- Pix: QR Code + copia e cola ---------- */
+function qrImg(txt) {
+  try { const g = window.qrcode(0, 'M'); g.addData(txt); g.make(); return `<img src="${g.createDataURL(6, 2)}" alt="QR Code Pix" style="width:min(260px,70vw);height:auto;image-rendering:pixelated;border-radius:16px;background:#fff;padding:6px">`; }
+  catch (_) { return '<div class="empty">Não foi possível desenhar o QR Code. Use o código copia e cola abaixo.</div>'; }
+}
+function showPix(c, staff) {
+  const auto = c.provedor === 'mercadopago';
+  openModal(`<h2>Pix · ${brl(c.valor)}</h2>
+  <div style="display:grid;justify-items:center;gap:10px;margin-bottom:14px">${qrImg(c.copia_cola)}<span class="sm mut">Abra o app do seu banco, escolha Pix → Ler QR Code.</span></div>
+  <label>Pix copia e cola<textarea readonly style="min-height:96px;font-size:13px;word-break:break-all">${esc(c.copia_cola)}</textarea></label>
+  <div class="banner" style="margin-top:12px">${auto ? 'A confirmação é automática: assim que o pagamento cair, a sessão fica paga e a sala é liberada.' : 'Depois de pagar, a psicóloga confirma o recebimento e a sessão fica paga.'}${c.expira_em ? ` Este código vale até <b>${fDT(c.expira_em)}</b>.` : ''} Ele fica salvo na sua tela de Pagamentos.</div>
+  <div class="row end">${window.DEMO && !staff ? `<button data-a="demoPix" data-id="${c.id}">Simular pagamento aprovado</button>` : ''}<button data-a="close">Fechar</button><button class="pri" data-a="copy" data-t="${esc(c.copia_cola)}">Copiar código</button></div>`);
+}
+
 /* ---------- gráficos (SVG no tamanho real) ---------- */
 function onSize(svg, draw) { const ro = new ResizeObserver(() => draw(svg.clientWidth, svg.clientHeight)); ro.observe(svg); svg._ro = ro; }
 function barChart(svg, labels, A, B, cores = ['#3555ff', '#ff7a59']) {
@@ -219,3 +233,5 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
 new MutationObserver(() => {
   for (const c of document.querySelectorAll('.stack td:not([data-l])')) { let i = 0, p = c; while ((p = p.previousElementSibling)) i += p.colSpan; c.dataset.l = c.closest('table').rows[0].cells[i]?.textContent || ''; }
 }).observe(document.body, { childList: true, subtree: true });
+ACT.pixOpen = async el => { const c = await q(sb.from('pix_charges').select('*').eq('id', el.dataset.id).single()); showPix(c, isStaff()); };
+ACT.pixNew = async el => { el.disabled = true; try { const c = await fn('pix', { session_ids: el.dataset.ids.split(',') }); showPix(c, isStaff()); } finally { el.disabled = false; } };
