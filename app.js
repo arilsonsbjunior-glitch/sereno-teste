@@ -46,12 +46,15 @@ ACT.logout = async () => { await sb.auth.signOut(); location.hash = ''; showLogi
 function shell() {
   const nav = NAV[ME.role];
   const papel = { psicologo: INFO.crp || 'Psicóloga', secretaria: 'Secretária', paciente: 'Paciente' }[ME.role];
-  $('#root').innerHTML = `<div class="app"><aside class="rail glass"><div class="brand">${esc(INFO.app_nome || 'Consultório')}<small>${ME.role === 'paciente' ? 'Portal do paciente' : 'Gestão clínica'}</small></div>
+  const nm = INFO.app_nome || 'Consultório';
+  $('#root').innerHTML = `<div class="app"><aside class="rail"><div class="rtop"><div class="brand"><span class="lf">${esc(nm)}</span><span class="bmini" aria-hidden="true">${esc(nm[0] || 'S')}</span><small>${ME.role === 'paciente' ? 'Portal do paciente' : 'Gestão clínica'}</small></div><button class="railtg" data-a="railToggle" aria-label="Recolher ou abrir o menu"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button></div>
   <nav class="nav" aria-label="Principal">${nav.map(([k, l, s]) => `<a href="#${k}" data-k="${k}" aria-label="${l}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg><span class="lf">${l}</span><span class="ls">${s || l}</span></a>`).join('')}</nav>
-  <div class="who"><b>${esc(ME.role === 'psicologo' ? (INFO.nome || ME.email) : (ME.nome || ME.email))}</b><span class="mut">${esc(papel)}</span><br><button class="sm" style="margin-top:10px" data-a="logout">Sair</button></div></aside>
+  <div class="who"><span class="av wav" aria-hidden="true">${esc(ini(ME.role === 'psicologo' ? (INFO.nome || ME.email) : (ME.nome || ME.email)))}</span><div class="wtx"><b>${esc(ME.role === 'psicologo' ? (INFO.nome || ME.email) : (ME.nome || ME.email))}</b><span class="mut">${esc(papel)}</span><br><button class="sm" style="margin-top:10px" data-a="logout">Sair</button></div></div></aside>
   <main class="main" id="main"></main></div>`;
   document.title = INFO.app_nome || 'Consultório';
 }
+try { if (localStorage.getItem('rail-min') === '1') document.documentElement.classList.add('rail-min'); } catch (_) { /* sem armazenamento */ }
+ACT.railToggle = () => { const on = document.documentElement.classList.toggle('rail-min'); try { localStorage.setItem('rail-min', on ? '1' : '0'); } catch (_) { /* sem armazenamento */ } };
 function route() {
   let h = decodeURIComponent(location.hash.slice(1));
   if (/access_token|error=|type=/.test(h)) h = '';
@@ -118,7 +121,7 @@ async function boot() {
     INFO = (await q(sb.rpc('public_info'))) || {};
     if (isStaff()) ST = await q(sb.from('settings').select('*').eq('id', 1).single());
     if (ME.role === 'paciente' && ME.patient_id) { const pt = await q(sb.from('patients').select('nome,nome_social').eq('id', ME.patient_id).maybeSingle()); ME.nome = pt?.nome_social || pt?.nome || ''; }
-    if (/access_token|error=/.test(location.hash)) try { history.replaceState(null, '', location.pathname); } catch (_) { /* moldura */ }
+    if (/access_token|error=/.test(location.hash)) history.replaceState(null, '', location.pathname);
     shell(); await render();
   } catch (e) { console.error(e); showLogin(e.message); }
   finally { booting = false; }

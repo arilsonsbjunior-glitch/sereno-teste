@@ -6,9 +6,10 @@ const P=[['p1','Marina Alves Costa','media'],['p2','Rafael Nunes','baixa'],['p3'
 const S=[];let k=0;
 for(const p of P){for(let w=-6;w<=2;w++){const d=day(w*7+P.indexOf(p),9+P.indexOf(p)*2);const past=d<now;S.push({id:'s'+(k++),patient_id:p.id,tipo:'sessao',inicio:iso(d),dur:50,modo:p.modo,valor:180,status:past?(k%7?'realizada':'falta'):'agendada',pago:past&&k%4!==0,pago_em:past?iso(d):null,pag_metodo:past?'pix':null})}}
 S.push({id:'shoje',patient_id:'p1',tipo:'sessao',inicio:iso(new Date(Date.now()+5*60000)),dur:50,modo:'online',valor:180,status:'agendada',pago:true,pag_metodo:'pix'});
+S.push({id:'sportal',patient_id:'p2',tipo:'sessao',origem:'paciente',inicio:iso(day(4,15)),dur:50,modo:'online',valor:180,status:'agendada',pago:false,created_at:iso(new Date(Date.now()-3600000))});
 S.push({id:'sblk',patient_id:null,tipo:'bloqueio',titulo:'Supervisão',inicio:iso(day(0,12)),dur:60,status:'agendada',valor:0});
-const KEY='sereno-teste-v1';let SAVED=null;try{SAVED=JSON.parse(localStorage.getItem(KEY))}catch(_){}
-const SEED={settings:[{id:1,app_nome:'Sereno',nome:'Dra. Ana Ribeiro',crp:'CRP 16/0000',cpf:'111',cidade:'Vitória',pix:'ana@pix',politica_cancel_h:24,politica_texto:'Cancelamentos com 24h.',dur_padrao:50,valor_padrao:180,disponibilidade:{1:['08:00','09:00'],3:['14:00']},tz:'America/Sao_Paulo',ics_token:'tok',resumo_diario:true,app_url:''}],
+const KEY='sereno-teste-v2';let SAVED=null;try{SAVED=JSON.parse(localStorage.getItem(KEY))}catch(_){}
+const SEED={settings:[{id:1,app_nome:'Sereno',nome:'Dra. Ana Ribeiro',crp:'CRP 16/0000',cpf:'111',cidade:'Vitória',pix:'ana@pix',politica_cancel_h:24,politica_texto:'Cancelamentos e remarcações com pelo menos 24 horas de antecedência.',prazo_pagamento_h:24,cancelar_sem_pagamento:true,dur_padrao:50,valor_padrao:180,disponibilidade:{1:['08:00','09:00','10:00','14:00','15:00','16:00'],2:['08:00','09:00','10:00','14:00','15:00'],3:['09:00','10:00','14:00','15:00','16:00'],4:['08:00','09:00','14:00','15:00'],5:['09:00','10:00','11:00']},tz:'America/Sao_Paulo',ics_token:'tok',resumo_diario:true,app_url:''}],
 profiles:[{id:'u-psi',role:'psicologo',email:'ana@x.com'},{id:'u-sec',role:'secretaria',email:'sec@x.com'},{id:'u-pac',role:'paciente',email:'p1@x.com',patient_id:'p1'}],
 patients:P,sessions:S,expenses:[{id:'e1',descr:'Aluguel',valor:900,data:iso(day(-3)).slice(0,10),categoria:'Aluguel'}],tasks:[{id:'t1',texto:'Revisar prontuários',feito:false}],
 anamnese:[{patient_id:'p1',dados:{queixa:'ansiedade'},status:'solicitada'}],notes:[{id:'n1',patient_id:'p1',data:iso(day(-7)).slice(0,10),texto:'Primeira sessão',created_at:iso(day(-7)),updated_at:iso(day(-7)),deleted_at:null}],note_history:[],
@@ -20,6 +21,33 @@ const SAVE=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(_){}};
 window.DEMO_RESET=()=>{try{localStorage.removeItem(KEY)}catch(_){}};
 SAVE();
 const vis=(t,r)=>{const me=DB.profiles.find(p=>p.id===UID()); if(me.role!=='paciente')return true; if(t==='patients')return r.id===me.patient_id; if(['sessions','mood','anamnese','scales','documents'].includes(t))return r.patient_id===me.patient_id&&(t!=='documents'||r.compartilhado); return t==='profiles'?r.id===UID():false };
+const ERR=m=>({data:null,error:{message:m}});
+const ST=()=>DB.settings[0];
+function autoCancel(){const s=ST();if(!s.cancelar_sem_pagamento)return;const lim=Date.now()+(s.prazo_pagamento_h||24)*36e5;let ch=0;
+ DB.sessions.forEach(x=>{if(x.tipo==='sessao'&&x.origem==='paciente'&&!x.pago&&x.pag_metodo!=='isento'&&['agendada','confirmada'].includes(x.status)&&new Date(x.inicio)>Date.now()&&new Date(x.inicio)<=lim){x.status='cancelada';x.cancelada_por='sem_pagamento';ch=1}});if(ch)SAVE()}
+function freeSlots(dias){const s=ST(),dur=s.dur_padrao||50,lead=Math.max(12,s.cancelar_sem_pagamento?(s.prazo_pagamento_h||24)+2:12)*36e5,out=[];
+ for(let i=0;i<=dias;i++){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+i);for(const t of (s.disponibilidade[d.getDay()]||[])){const [h,mm]=t.split(':').map(Number);const ts=new Date(d);ts.setHours(h,mm,0,0);
+  if(ts.getTime()<Date.now()+lead)continue;const busy=DB.sessions.some(x=>!['cancelada','remarcada'].includes(x.status)&&new Date(x.inicio)<ts.getTime()+dur*6e4&&new Date(x.inicio).getTime()+(x.dur||50)*6e4>ts.getTime());if(!busy)out.push(ts.toISOString())}}return out}
+const myPid=()=>DB.profiles.find(p=>p.id===UID()).patient_id;
+const RPC={
+ free_slots:a=>({data:freeSlots(a?.dias||21),error:null}),
+ patient_book:a=>{const pid=myPid(),p=DB.patients.find(x=>x.id===pid);const pend=DB.sessions.filter(x=>x.patient_id===pid&&x.origem==='paciente'&&!x.pago&&['agendada','confirmada'].includes(x.status)&&new Date(x.inicio)>Date.now()).length;
+  if(pend>=2)return ERR('Você já tem reservas aguardando pagamento. Pague ou cancele uma delas antes de reservar outra.');
+  if(!freeSlots(60).includes(a.novo))return ERR('Horário indisponível');
+  const id='s'+Math.random().toString(36).slice(2,9);DB.sessions.push({id,patient_id:pid,tipo:'sessao',origem:'paciente',inicio:a.novo,dur:ST().dur_padrao,modo:p.modo,valor:p.valor||ST().valor_padrao,status:'agendada',pago:false,created_at:new Date().toISOString()});SAVE();return{data:id,error:null}},
+ patient_reschedule:a=>{const s=DB.sessions.find(x=>x.id===a.sid&&x.patient_id===myPid());if(!s)return ERR('Sessão não encontrada');if(new Date(s.inicio)-Date.now()<ST().politica_cancel_h*36e5)return ERR(`Fora do prazo para remarcar (${ST().politica_cancel_h} horas). Fale com sua psicóloga.`);if(!freeSlots(60).includes(a.novo))return ERR('Horário indisponível');Object.assign(s,{inicio:a.novo,status:'agendada'});SAVE();return{data:null,error:null}},
+ patient_cancel:a=>{const s=DB.sessions.find(x=>x.id===a.sid&&x.patient_id===myPid());if(!s)return ERR('Sessão não encontrada');if(new Date(s.inicio)-Date.now()<ST().politica_cancel_h*36e5)return ERR(`Fora do prazo de cancelamento (${ST().politica_cancel_h} horas). Fale com sua psicóloga.`);s.status='cancelada';SAVE();return{data:null,error:null}},
+ patient_confirm:a=>{const s=DB.sessions.find(x=>x.id===a.sid&&x.patient_id===myPid());if(s)s.status='confirmada';SAVE();return{data:null,error:null}},
+ patient_save_anamnese:a=>{const r=DB.anamnese.find(x=>x.patient_id===myPid()&&x.status==='solicitada');if(!r)return ERR('Nenhuma anamnese aguardando resposta');Object.assign(r,{dados:a.d,status:'respondida'});SAVE();return{data:null,error:null}},
+ patient_answer_scale:a=>{const r=DB.scales.find(x=>x.id===a.sid);Object.assign(r,{respostas:a.r,escore:a.e,status:'respondida',respondida_em:new Date().toISOString()});SAVE();return{data:null,error:null}}
+};
+function sala(id){const me=DB.profiles.find(p=>p.id===UID()),s=DB.sessions.find(x=>x.id===id);if(!s)return{erro:'Sessão não encontrada'};
+ const ini=new Date(s.inicio).getTime(),fim=ini+(s.dur||50)*6e4,now=Date.now();
+ if(me.role==='paciente'){if(!s.pago&&s.pag_metodo!=='isento')return{bloqueado:true,motivo:'pagamento',texto:'A sala é liberada assim que o pagamento é confirmado.'};
+  if(now<ini-15*6e4)return{bloqueado:true,motivo:'cedo',abre:new Date(ini-15*6e4).toISOString(),texto:'A sala abre 15 minutos antes do horário.'};
+  if(now>fim+30*6e4)return{bloqueado:true,motivo:'encerrada',texto:'O horário desta sessão já terminou.'}}
+ return{provedor:'jitsi',url:'https://meet.jit.si/sereno-teste-'+id}}
+function pagar(ids){const ss=DB.sessions.filter(x=>ids.includes(x.id));ss.forEach(x=>Object.assign(x,{pago:true,pag_metodo:'pix',pago_em:new Date().toISOString()}));SAVE();return{url:'#pagamentos?status=approved',enviado:true}}
 class QB{constructor(t){this.t=t;this.f=[];this.op='select';this.o=[];}
  select(){return this} insert(v){this.op='insert';this.v=v;return this} update(v){this.op='update';this.v=v;return this} upsert(v){this.op='upsert';this.v=v;return this} delete(){this.op='delete';return this}
  eq(k,v){this.f.push(r=>String(r[k])===String(v));return this} neq(k,v){this.f.push(r=>String(r[k])!==String(v));return this}
@@ -28,7 +56,7 @@ class QB{constructor(t){this.t=t;this.f=[];this.op='select';this.o=[];}
  gte(k,v){this.f.push(r=>r[k]!=null&&r[k]>=v);return this} lte(k,v){this.f.push(r=>r[k]!=null&&r[k]<=v);return this} lt(k,v){this.f.push(r=>r[k]!=null&&r[k]<v);return this} gt(k,v){this.f.push(r=>r[k]>v);return this}
  order(k,o){this.o.push([k,!(o&&o.ascending===false)]);return this} limit(n){this.l=n;return this} single(){this.s=1;return this} maybeSingle(){this.m=1;return this}
  then(res,rej){try{res(this.exec())}catch(e){rej(e)}}
- exec(){const T=DB[this.t]||(DB[this.t]=[]);
+ exec(){if(this.t==='sessions')autoCancel();const T=DB[this.t]||(DB[this.t]=[]);
   if(this.op==='insert'||this.op==='upsert'){setTimeout(SAVE,0);const a=[].concat(this.v).map(r=>({id:'n'+Math.random().toString(36).slice(2,9),created_at:new Date().toISOString(),updated_at:new Date().toISOString(),...r}));a.forEach(r=>{const ex=this.op==='upsert'&&T.find(x=>(r.patient_id&&x.patient_id===r.patient_id&&(this.t==='anamnese'||(r.dia&&x.dia===r.dia)))||(r.email&&x.email===r.email));if(ex)Object.assign(ex,r);else T.push(r)});return {data:this.s?a[0]:a,error:null}}
   let R=T.filter(r=>vis(this.t,r)&&this.f.every(f=>f(r)));
   if(this.op==='update'){R.forEach(r=>Object.assign(r,this.v));setTimeout(SAVE,0);return{data:R,error:null}}
@@ -39,8 +67,8 @@ class QB{constructor(t){this.t=t;this.f=[];this.op='select';this.o=[];}
   if(this.s||this.m)return{data:R[0]||null,error:this.s&&!R[0]?{message:'not found'}:null};
   return{data:R,error:null}}}
 window.supabase={createClient:()=>({from:t=>new QB(t),
- rpc:async(n,a)=>{ if(n==='public_info'){const s=DB.settings[0];return{data:{app_nome:s.app_nome,nome:s.nome,crp:s.crp,cpf:s.cpf,cidade:s.cidade,pix:s.pix,politica_cancel_h:24,politica_texto:s.politica_texto},error:null}}
-   if(n==='free_slots')return{data:[1,2,3,4].flatMap(i=>[day(i,9),day(i,14)]).map(iso),error:null}; return{data:null,error:null}},
- functions:{invoke:async(n,o)=>({data:n==='notificar'?{resend:false,mercadopago:true,webhook:false,daily:false,cron:true,app_url:''}:n==='sala'?{provedor:'jitsi',url:'https://meet.jit.si/x'}:{url:'#pagamentos',enviado:true},error:null})},
+ rpc:async(n,a)=>{ if(n==='public_info'){const s=DB.settings[0];return{data:{app_nome:s.app_nome,nome:s.nome,crp:s.crp,cpf:s.cpf,cidade:s.cidade,pix:s.pix,politica_cancel_h:24,politica_texto:s.politica_texto,prazo_pagamento_h:s.prazo_pagamento_h,cancelar_sem_pagamento:s.cancelar_sem_pagamento},error:null}}
+   if(RPC[n])return RPC[n](a); return{data:null,error:null}},
+ functions:{invoke:async(n,o)=>{const b=o&&o.body||{};const d=n==='notificar'?{resend:false,mercadopago:true,webhook:false,daily:false,cron:true,app_url:'',enviado:false}:n==='sala'?sala(b.session_id):n==='pagamento'?pagar(b.session_ids||[]):{};return{data:d,error:null}}},
  auth:{getSession:async()=>({data:{session:DEMO.out?null:{user:{id:UID()}}}}),onAuthStateChange:()=>{},signInWithOtp:async()=>({error:null}),signOut:async()=>{DEMO.out=true;return{}}}})};
 })();

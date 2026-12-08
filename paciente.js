@@ -25,6 +25,7 @@ VIEWS.inicio = async () => {
     const abre = new Date(D(nx.inicio) - 15 * 6e4);
     const bts = [];
     if (!pagoOk(nx)) bts.push(`<button class="pri" data-a="pay" data-ids="${nx.id}">Pagar agora · ${brl(nx.valor)}</button>`);
+    if (exigePrazo(nx)) bts.unshift(`<p class="sm" style="flex-basis:100%;margin:0 0 4px"><b>Pague até ${fDiaLongo(prazoDe(nx))} às ${fHora(prazoDe(nx))}</b> para garantir o horário.</p>`);
     else if (nx.modo === 'online') bts.push(now >= abre ? `<a class="btn pri" href="#sala-${nx.id}">Entrar na sessão</a>` : `<button class="pri" disabled>A sala abre às ${fHora(abre)}</button>`);
     if (nx.status === 'agendada' && D(nx.inicio) > now) bts.push(`<button data-a="confirm" data-id="${nx.id}">Confirmar presença</button>`);
     acao = bts.join('');
@@ -58,8 +59,9 @@ VIEWS.sessoes = async () => {
   const ss = await q(sb.from('sessions').select('*').eq('tipo', 'sessao').order('inicio', { ascending: false }).limit(60));
   const fut = ss.filter(s => D(s.inicio) > new Date(now - 90 * 6e4) && !['cancelada', 'remarcada'].includes(s.status)).reverse();
   const pas = ss.filter(s => !fut.includes(s)).slice(0, 20);
-  return `<div class="top"><h1>Minhas sessões</h1><button class="pri" data-a="book">Agendar sessão</button></div>
-  <section class="glass sec"><h2>Próximas</h2><div class="list">${fut.map(s => `<div class="pill"><span class="grow"><b class="cap">${fDiaLongo(s.inicio)}</b> · <span class="num">${fHora(s.inicio)}</span><br><span class="sm mut">${s.modo} · <span class="s-${s.status}">${s.status}</span></span> ${payTag(s)}</span>
+  return `<div class="top"><h1>Minhas sessões</h1><button class="pri" data-a="book">Reservar horário</button></div>
+  <p class="mut" style="margin:-10px 6px 0">Escolha um horário livre na agenda. ${INFO.cancelar_sem_pagamento !== false ? `O pagamento deve ser feito até ${+INFO.prazo_pagamento_h || 24} horas antes da sessão; sem ele, o horário é liberado.` : ''} A sala online abre só para sessões pagas.</p>
+  <section class="glass sec"><h2>Próximas</h2><div class="list">${fut.map(s => `<div class="pill"><span class="grow"><b class="cap">${fDiaLongo(s.inicio)}</b> · <span class="num">${fHora(s.inicio)}</span><br><span class="sm mut">${s.modo} · <span class="s-${s.status}">${s.status}</span></span> ${payTag(s)}${exigePrazo(s) ? `<br><span class="sm p-pendente">Pague até ${fDT(prazoDe(s))} para garantir o horário</span>` : ''}</span>
    <span class="row" style="justify-content:flex-end">${s.status === 'agendada' ? `<button class="sm" data-a="confirm" data-id="${s.id}">Confirmar</button>` : ''}<button class="sm" data-a="book" data-sid="${s.id}">Remarcar</button><button class="sm danger" data-a="pcancel" data-id="${s.id}">Cancelar</button></span></div>`).join('') || '<div class="empty">Nenhuma sessão marcada.</div>'}</div>
    <p class="sm mut" style="margin-top:12px">${esc(INFO.politica_texto || '')}</p></section>
   <section class="glass sec"><h2>Anteriores</h2><table class="stack"><thead><tr><th>Data</th><th>Situação</th><th>Pagamento</th></tr></thead><tbody>${pas.map(s => `<tr><td class="nw">${fDT(s.inicio)}</td><td class="s-${s.status}">${s.status}</td><td>${payTag(s) || '—'}</td></tr>`).join('') || '<tr><td colspan="3" class="mut">Nenhuma ainda.</td></tr>'}</tbody></table></section>`;
@@ -74,9 +76,17 @@ ACT.book = async el => {
 ACT.pickSlot = el => {
   const t = el.dataset.ts, sid = el.dataset.sid;
   confirmBox(`${sid ? 'Remarcar para' : 'Agendar'} <b>${fDiaLongo(t)} às ${fHora(t)}</b>?`, async () => {
-    if (sid) await q(sb.rpc('patient_reschedule', { sid, novo: t })); else await q(sb.rpc('patient_book', { novo: t }));
-    toast(sid ? 'Sessão remarcada' : 'Sessão agendada'); render();
-  }, sid ? 'Remarcar' : 'Agendar', false);
+    if (sid) { await q(sb.rpc('patient_reschedule', { sid, novo: t })); toast('Sessão remarcada'); render(); return; }
+    const nid = await q(sb.rpc('patient_book', { novo: t }));
+    fn('notificar', { tipo: 'agendamento', session_id: nid }).catch(() => {});
+    render();
+    setTimeout(() => {
+      const pz = new Date(D(t).getTime() - (+INFO.prazo_pagamento_h || 24) * 36e5);
+      openModal(`<h2>Horário reservado</h2><p><b class="cap">${fDiaLongo(t)}</b> às <b>${fHora(t)}</b>.</p>
+      <div class="banner">Para garantir o horário, faça o pagamento até <b>${fDiaLongo(pz)} às ${fHora(pz)}</b>.${INFO.cancelar_sem_pagamento !== false ? ' Depois disso, o horário volta a ficar livre.' : ''} O link da sala de vídeo é liberado assim que o pagamento é confirmado.</div>
+      <div class="row end"><button data-a="close">Pagar depois</button><button class="pri" data-a="pay" data-ids="${nid}">Pagar agora · Pix ou cartão</button></div>`);
+    }, 60);
+  }, sid ? 'Remarcar' : 'Reservar', false);
 };
 ACT.pcancel = el => confirmBox(`Cancelar esta sessão?<br><span class="sm mut">${esc(INFO.politica_texto || '')}</span>`, async () => { await q(sb.rpc('patient_cancel', { sid: el.dataset.id })); toast('Sessão cancelada'); render(); }, 'Cancelar sessão');
 
@@ -84,7 +94,7 @@ VIEWS.pagamentos = async () => {
   const ss = await q(sb.from('sessions').select('*').eq('tipo', 'sessao').not('status', 'in', '(cancelada,remarcada)').order('inicio', { ascending: false }).limit(80));
   const ab = ss.filter(s => ['pendente', 'vencido', 'aberto'].includes(payStatus(s))).reverse(), pg = ss.filter(s => s.pago);
   return `<div class="top"><h1>Pagamentos</h1></div>
-  <section class="glass sec"><h2>Em aberto</h2>${ab.length ? `<form data-f="paySel" class="list">${ab.map(s => `<label class="pill" style="cursor:pointer"><input type="checkbox" name="s_${s.id}" ${['pendente', 'vencido'].includes(payStatus(s)) || ab.indexOf(s) === 0 ? 'checked' : ''}><span class="grow"><b class="cap">${fDiaLongo(s.inicio)}</b> · ${fHora(s.inicio)}<br>${payTag(s)}</span>${brlh(s.valor)}</label>`).join('')}<div class="row end"><button class="pri">Pagar selecionadas com Pix ou cartão</button></div></form>` : '<div class="empty">Tudo pago. Obrigada!</div>'}
+  <section class="glass sec"><h2>Em aberto</h2>${ab.length ? `<form data-f="paySel" class="list">${ab.map(s => `<label class="pill" style="cursor:pointer"><input type="checkbox" name="s_${s.id}" ${['pendente', 'vencido'].includes(payStatus(s)) || ab.indexOf(s) === 0 ? 'checked' : ''}><span class="grow"><b class="cap">${fDiaLongo(s.inicio)}</b> · ${fHora(s.inicio)}<br>${payTag(s)}${exigePrazo(s) ? ` <span class="sm p-pendente">até ${fDT(prazoDe(s))}</span>` : ''}</span>${brlh(s.valor)}</label>`).join('')}<div class="row end"><button class="pri">Pagar selecionadas com Pix ou cartão</button></div></form>` : '<div class="empty">Tudo pago. Obrigada!</div>'}
    ${INFO.pix ? `<p class="sm mut" style="margin-top:12px">Prefere Pix direto? Chave: <b>${esc(INFO.pix)}</b> <button class="sm" data-a="copy" data-t="${esc(INFO.pix)}">Copiar</button></p>` : ''}</section>
   <section class="glass sec"><h2>Pagos</h2><table class="stack"><thead><tr><th>Sessão</th><th>Pago em</th><th class="n">Valor</th><th></th></tr></thead><tbody>${pg.map(s => `<tr><td class="nw">${fDT(s.inicio)}</td><td>${s.pago_em ? fData(s.pago_em) : '—'}${s.pag_metodo ? ' · ' + esc(s.pag_metodo) : ''}</td><td class="n">${brlh(s.valor)}</td><td class="n"><button class="sm" data-a="precibo" data-id="${s.id}">Recibo</button></td></tr>`).join('') || '<tr><td colspan="4" class="mut">Nenhum pagamento ainda.</td></tr>'}</tbody></table></section>`;
 };

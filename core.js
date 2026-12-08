@@ -98,6 +98,8 @@ function payStatus(s) {
 }
 const PAYLBL = { pago: 'pago', isento: 'isento', pendente: 'pendente', vencido: 'vencido', aberto: 'a pagar' };
 const payTag = s => { const p = payStatus(s); return p ? `<span class="tag p-${p}">${PAYLBL[p]}</span>` : ''; };
+const prazoDe = s => new Date(D(s.inicio).getTime() - (+INFO.prazo_pagamento_h || 24) * 36e5);
+const exigePrazo = s => s.origem === 'paciente' && INFO.cancelar_sem_pagamento !== false && !s.pago && s.pag_metodo !== 'isento';
 const aReceber = s => ['pendente', 'vencido'].includes(payStatus(s));
 
 /* ---------- gráficos (SVG no tamanho real) ---------- */

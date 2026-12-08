@@ -8,12 +8,12 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;450;500;550;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=4">
+<link rel="stylesheet" href="app.css?v=5">
 <style>
 .demo{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:40;display:flex;gap:6px;align-items:center;padding:6px 8px 6px 14px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:700;box-shadow:var(--sh);max-width:calc(100vw - 16px)}
 .demo button{min-height:34px;padding:4px 12px;font-size:13px;background:transparent;color:var(--bg);border-color:transparent}
 .demo button.on{background:var(--ac);color:#fff}
-body{padding-top:52px}
+.main{padding-top:72px!important}@media(max-width:760px){.main{padding-top:64px!important}}
 @media(max-width:520px){.demo>span{display:none}}
 </style>
 </head>
@@ -24,12 +24,12 @@ body{padding-top:52px}
 <div class="ov" id="ov"><div class="md glass" id="md" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status"></div>
 <div id="print"></div>
-<script src="config.js?v=4"></script>
-<script src="mock.js?v=4"></script>
-<script src="core.js?v=4"></script>
-<script src="equipe.js?v=4"></script>
-<script src="paciente.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script src="mock.js?v=5"></script>
+<script src="core.js?v=5"></script>
+<script src="equipe.js?v=5"></script>
+<script src="paciente.js?v=5"></script>
+<script src="app.js?v=5"></script>
 <script>
 {
   ACT.logout = () => toast('Versão de teste: entrada direta, sem login.');

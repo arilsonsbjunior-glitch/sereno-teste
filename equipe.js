@@ -5,13 +5,14 @@ let wk = 0, ptab = 'geral', pq = '', pfil = 'ativo', PATS = [];
 /* ---------------- PAINEL ---------------- */
 VIEWS.painel = async () => {
   const now = new Date(), mIni = new Date(now.getFullYear(), now.getMonth(), 1), mAnt = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const [ss, nxL, abertos, pagos, pats, tasks] = await Promise.all([
+  const [ss, nxL, abertos, pagos, pats, tasks, portal] = await Promise.all([
     q(sb.from('sessions').select('*, patients(nome,tel)').gte('inicio', mAnt.toISOString()).lte('inicio', addDays(now, 2).toISOString()).order('inicio')),
     q(sb.from('sessions').select('*, patients(nome,tel)').eq('tipo', 'sessao').in('status', ['agendada', 'confirmada']).gte('inicio', new Date(now - 60 * 60000).toISOString()).order('inicio').limit(1)),
     q(sb.from('sessions').select('id,inicio,valor,status,pago,pag_metodo,tipo, patients(nome)').eq('tipo', 'sessao').eq('pago', false).in('status', ['realizada', 'falta', 'agendada', 'confirmada']).lt('inicio', now.toISOString()).order('inicio')),
     q(sb.from('sessions').select('valor,pago_em,inicio').eq('pago', true).gte('pago_em', mAnt.toISOString())),
     q(sb.from('patients').select('id,nome,nasc,status,complexidade,created_at')),
-    q(sb.from('tasks').select('*').order('feito').order('created_at'))
+    q(sb.from('tasks').select('*').order('feito').order('created_at')),
+    q(sb.from('sessions').select('id,inicio,pago,pag_metodo,status,origem,cancelada_por,created_at, patients(nome)').eq('origem', 'paciente').gte('created_at', addDays(now, -3).toISOString()).order('created_at', { ascending: false }).limit(10))
   ]);
   const hoje = ss.filter(s => startDay(s.inicio).getTime() === startDay(now).getTime() && s.status !== 'cancelada' && s.status !== 'remarcada');
   const nx = nxL[0];
@@ -51,9 +52,12 @@ VIEWS.painel = async () => {
     <div class="kpi"><span class="sm mut">Pacientes ativos</span><div class="v num">${ativos.length}</div><div class="d">${novos} ${novos === 1 ? 'novo' : 'novos'} este mês</div></div>
     <div class="kpi"><span class="sm mut">Faltas (30 dias)</span><div class="v num">${fal}%</div><div class="d">${p30.length} sessões no período</div></div></div></section>
    <section class="glass sec c6"><h2>Alertas</h2><div class="list">
+    ${portal.map(s => s.cancelada_por === 'sem_pagamento'
+      ? `<button class="pill" data-a="openSession" data-id="${s.id}"><span class="tag p-vencido">liberado</span><span class="grow">${esc(s.patients?.nome)} — ${fDT(s.inicio)} · sem pagamento no prazo</span></button>`
+      : `<button class="pill" data-a="openSession" data-id="${s.id}"><span class="tag s-agendada">novo</span><span class="grow">${esc(s.patients?.nome)} reservou ${fDT(s.inicio)} pelo portal</span>${payTag(s)}</button>`).join('')}
     ${venc.map(s => `<button class="pill" data-a="openSession" data-id="${s.id}"><span class="tag p-vencido">vencido</span><span class="grow">${esc(s.patients?.nome)} — sessão de ${fData(s.inicio)}</span>${brlh(s.valor)}</button>`).join('')}
     ${unc.map(s => `<div class="pill"><span class="tag s-agendada">confirmar</span><span class="grow">${esc(s.patients?.nome)} — ${fDT(s.inicio)}</span><a class="btn sm" target="_blank" rel="noopener" href="${esc(waLink(s.patients?.tel, lembreteMsg(s)))}">WhatsApp</a></div>`).join('')}
-    ${!venc.length && !unc.length ? '<div class="empty">Tudo em dia.</div>' : ''}</div></section>
+    ${!venc.length && !unc.length && !portal.length ? '<div class="empty">Tudo em dia.</div>' : ''}</div></section>
    <section class="glass sec c6"><h2>Tarefas</h2><form data-f="task" class="row" style="flex-wrap:nowrap;margin-bottom:12px"><input name="texto" placeholder="Nova tarefa" required aria-label="Nova tarefa"><button class="pri">Adicionar</button></form>
     <div class="list">${tasks.map(t => `<div class="pill"><button class="ck ${t.feito ? 'on' : ''}" data-a="taskToggle" data-id="${t.id}" data-v="${t.feito ? 0 : 1}" aria-label="Concluir">${t.feito ? '✓' : ''}</button><span class="grow" style="${t.feito ? 'text-decoration:line-through;color:var(--mut)' : ''}">${esc(t.texto)}</span><button class="sm" data-a="taskDel" data-id="${t.id}" aria-label="Excluir tarefa">✕</button></div>`).join('') || '<div class="empty">Nenhuma tarefa.</div>'}</div></section>
    <section class="glass sec c6"><h2>Retrospectiva de ${MESES[now.getMonth()]}</h2><dl class="dl"><dt>Sessões realizadas</dt><dd class="num"><b>${realM}</b> <span class="mut sm">(mês anterior: ${realA})</span></dd><dt>Pacientes novos</dt><dd class="num"><b>${novos}</b></dd><dt>Receita</dt><dd>${brlh(recM)} <span class="mut sm">(mês anterior: ${brl(recA)})</span></dd></dl></section>
@@ -79,7 +83,7 @@ VIEWS.agenda = async () => {
     return `<div class="day ${d.getTime() === hoje ? 'tod' : ''}"><h3><span>${d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')}</span><b class="num">${p2(d.getDate())}</b></h3>
     ${l.map(s => s.tipo === 'bloqueio'
       ? `<button class="ses blk" data-a="openSession" data-id="${s.id}"><span class="num">${fHora(s.inicio)}</span><b>${esc(s.titulo || 'Bloqueado')}</b></button>`
-      : `<button class="ses" data-a="openSession" data-id="${s.id}"><span class="num">${fHora(s.inicio)} · <span class="s-${s.status}">${s.status}</span></span><b>${esc(s.patients?.nome)}</b><span class="mut">${s.modo} ${payTag(s)}</span></button>`).join('') || '<span class="sm mut">Livre</span>'}
+      : `<button class="ses" data-a="openSession" data-id="${s.id}"><span class="num">${fHora(s.inicio)} · <span class="s-${s.status}">${s.status}</span></span><b>${esc(s.patients?.nome)}</b><span class="mut">${s.modo} ${payTag(s)}${s.origem === 'paciente' ? ' <span class="tag">portal</span>' : ''}</span></button>`).join('') || '<span class="sm mut">Livre</span>'}
     <button class="sm" data-a="newSession" data-dt="${ymd(d)}" style="min-height:34px">+ sessão</button></div>`;
   }).join('')}</div>`;
 };
@@ -120,6 +124,7 @@ ACT.openSession = async el => {
   }
   const ps = payStatus(s);
   openModal(`<h2>${esc(s.patients?.nome)}</h2><p class="mut" style="margin-top:-8px">${fDiaLongo(s.inicio)} · ${fHora(s.inicio)} · ${s.modo} ${payTag(s)}</p>
+  ${s.origem === 'paciente' ? `<div class="banner" style="margin-bottom:14px">Reservada pelo paciente no portal.${s.cancelada_por === 'sem_pagamento' ? ' Cancelada automaticamente: o pagamento não foi feito no prazo.' : exigePrazo(s) ? ` Prazo para pagar: <b>${fDT(prazoDe(s))}</b>; depois disso o horário é liberado.` : ''}</div>` : ''}
   <div><span class="sm mut">Situação</span><div class="row" style="margin-top:6px">${['agendada', 'confirmada', 'realizada', 'falta', 'cancelada'].map(k => `<button type="button" class="sm ${s.status === k ? 'pri' : ''}" data-a="setStatus" data-id="${s.id}" data-k="${k}">${k}</button>`).join('')}</div></div>
   <div class="note" style="margin-top:16px"><span class="meta">Pagamento · ${brl(s.valor)}</span>${s.pago || s.pag_metodo === 'isento'
     ? `<div class="row between"><span>${s.pago ? `Pago${s.pag_metodo ? ' via ' + esc(s.pag_metodo) : ''}${s.pago_em ? ' em ' + fData(s.pago_em) : ''}` : 'Isento de cobrança'}</span><span class="row"><button class="sm" data-a="recibo" data-id="${s.id}">Recibo</button><button class="sm" data-a="unpay" data-id="${s.id}">Desfazer</button></span></div>`
@@ -393,7 +398,9 @@ VIEWS.ajustes = async () => {
   return `<div class="top"><h1>Ajustes</h1><button data-a="logout">Sair</button></div>
   <section class="glass sec"><h2>Consultório</h2><form data-f="settings" class="fg">${F.map(([k, l]) => `<label class="${k === 'app_url' ? 'w' : ''}">${l}<input name="${k}" value="${esc(ST[k] || '')}" ${k === 'app_url' ? `placeholder="${esc(appBase().replace(/\/$/, ''))}"` : ''}></label>`).join('')}
    <label>Duração padrão (min)<input type="number" name="dur_padrao" value="${ST.dur_padrao}" min="10"></label><label>Valor padrão (R$)<input type="number" step="0.01" name="valor_padrao" value="${ST.valor_padrao}"></label>
-   <label>Antecedência para cancelar (horas)<input type="number" name="politica_cancel_h" value="${ST.politica_cancel_h}" min="0"></label><label class="chk" style="align-self:end"><input type="checkbox" name="resumo_diario" ${ST.resumo_diario ? 'checked' : ''}> Receber a agenda do dia por e-mail às 7h</label>
+   <label>Antecedência para cancelar (horas)<input type="number" name="politica_cancel_h" value="${ST.politica_cancel_h}" min="0"></label>
+   <label>Prazo para pagar antes da sessão (horas)<input type="number" name="prazo_pagamento_h" value="${ST.prazo_pagamento_h ?? 24}" min="1" max="168"></label>
+   <label class="chk" style="align-self:end"><input type="checkbox" name="cancelar_sem_pagamento" ${ST.cancelar_sem_pagamento !== false ? 'checked' : ''}> Liberar o horário se o paciente não pagar no prazo</label><label class="chk" style="align-self:end"><input type="checkbox" name="resumo_diario" ${ST.resumo_diario ? 'checked' : ''}> Receber a agenda do dia por e-mail às 7h</label>
    <label class="w">Política de cancelamento (aparece para o paciente)<textarea name="politica_texto" style="min-height:80px">${esc(ST.politica_texto || '')}</textarea></label>
    <div class="row end w"><button class="pri">Salvar</button></div></form></section>
   <section class="glass sec"><h2>Horários disponíveis para o paciente agendar</h2><p class="mut sm" style="margin-top:-6px">Horários de início separados por vírgula. Deixe vazio nos dias sem atendimento.</p><form data-f="disp" class="fg">${[1, 2, 3, 4, 5, 6, 0].map(i => `<label>${WD[i]}<input name="d${i}" value="${esc((ST.disponibilidade?.[i] || []).join(', '))}" placeholder="ex.: 08:00, 09:00, 14:00"></label>`).join('')}<div class="row end w"><button class="pri">Salvar horários</button></div></form></section>
@@ -411,7 +418,7 @@ async function loadIntegr() {
   el.innerHTML = I.map(([n, ok, t]) => `<div class="pill"><span class="tag ${ok ? 'p-pago' : 'p-pendente'}">${ok ? 'ativo' : 'não configurado'}</span><span class="grow"><b>${n}</b>${ok ? '' : `<br><span class="sm mut">${t}</span>`}</span></div>`).join('');
 }
 FORM.settings = async d => {
-  const u = { ...d, resumo_diario: !!d.resumo_diario, dur_padrao: +d.dur_padrao || 50, valor_padrao: +d.valor_padrao || 0, politica_cancel_h: +d.politica_cancel_h || 0 };
+  const u = { ...d, resumo_diario: !!d.resumo_diario, cancelar_sem_pagamento: !!d.cancelar_sem_pagamento, prazo_pagamento_h: +d.prazo_pagamento_h || 24, dur_padrao: +d.dur_padrao || 50, valor_padrao: +d.valor_padrao || 0, politica_cancel_h: +d.politica_cancel_h || 0 };
   await q(sb.from('settings').update(u).eq('id', 1)); INFO = await q(sb.rpc('public_info')); toast('Ajustes salvos'); shell(); render();
 };
 FORM.disp = async d => {
