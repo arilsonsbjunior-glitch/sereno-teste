@@ -102,7 +102,7 @@ const aReceber = s => ['pendente', 'vencido'].includes(payStatus(s));
 
 /* ---------- gráficos (SVG no tamanho real) ---------- */
 function onSize(svg, draw) { const ro = new ResizeObserver(() => draw(svg.clientWidth, svg.clientHeight)); ro.observe(svg); svg._ro = ro; }
-function barChart(svg, labels, A, B, cores = ['#9b87f5', '#8f9e74']) {
+function barChart(svg, labels, A, B, cores = ['#3555ff', '#ff7a59']) {
   onSize(svg, (W, H) => {
     if (!W) return;
     const mx = Math.max(1, ...A, ...B) * 1.15, l = W < 520 ? 6 : 54, b = 28, cw = (W - l - 6) / labels.length, bw = Math.min(26, cw / 3.2);
@@ -126,8 +126,8 @@ function lineChart(svg, pts, lo, hi, ticks) {
     let g = '';
     (ticks || [lo, hi]).forEach(v => { g += `<line x1="${l}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity=".1"/><text x="2" y="${y(v) + 4}" font-size="12" fill="currentColor" opacity=".55">${v}</text>`; });
     const pl = pts.map((p, i) => `${x(i)},${y(p.v)}`).join(' ');
-    g += `<polyline points="${l},${H - 30} ${pl} ${x(pts.length - 1)},${H - 30}" fill="#9b87f5" opacity=".14"/><polyline points="${pl}" fill="none" stroke="#9b87f5" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
-    g += pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.v)}" r="4" fill="#9b87f5"><title>${esc(p.label)}: ${p.v}</title></circle>`).join('');
+    g += `<polyline points="${l},${H - 30} ${pl} ${x(pts.length - 1)},${H - 30}" fill="#3555ff" opacity=".1"/><polyline points="${pl}" fill="none" stroke="#3555ff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+    g += pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.v)}" r="4" fill="#3555ff"><title>${esc(p.label)}: ${p.v}</title></circle>`).join('');
     g += `<text x="${l}" y="${H - 8}" font-size="12" fill="currentColor" opacity=".6">${esc(pts[0].label)}</text><text x="${W - 10}" y="${H - 8}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">${esc(pts[pts.length - 1].label)}</text>`;
     svg.innerHTML = g;
   });
