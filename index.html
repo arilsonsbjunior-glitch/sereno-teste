@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sereno · demonstração</title>
+<meta name="claude:search" content="Demonstração de um aplicativo de gestão de consultório de psicologia com dados de exemplo. Alterna entre a visão da psicóloga, da secretária e do paciente: painel, agenda, pacientes com prontuário, escalas e documentos, financeiro e portal do paciente com pagamento, humor e formulários. Visual de vidro fosco sobre verde-sálvia com acento lilás.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+.demo{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:40;display:flex;gap:6px;align-items:center;padding:6px 8px 6px 14px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:700;box-shadow:var(--sh);max-width:calc(100vw - 16px)}
+.demo button{min-height:34px;padding:4px 12px;font-size:13px;background:transparent;color:var(--bg);border-color:transparent}
+.demo button.on{background:var(--ac);color:#fff}
+body{padding-top:52px}
+@media(max-width:520px){.demo>span{display:none}}
+</style>
+</head>
+<body>
+<div class="bgx" aria-hidden="true"></div>
+<div class="demo" role="group" aria-label="Escolher visão da demonstração"><span>Versão de teste · ver como</span><button data-r="psi" class="on">Psicóloga</button><button data-r="sec">Secretária</button><button data-r="pac">Paciente</button><button id="rst" title="Apagar o que você testou e voltar aos dados de exemplo">Zerar</button></div>
+<div id="root"><div class="boot">Carregando…</div></div>
+<div class="ov" id="ov"><div class="md glass" id="md" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<div id="print"></div>
+<script src="config.js"></script>
+<script src="mock.js"></script>
+<script src="core.js"></script>
+<script src="equipe.js"></script>
+<script src="paciente.js"></script>
+<script src="app.js"></script>
+<script>
+{
+  ACT.logout = () => toast('Versão de teste: entrada direta, sem login.');
+  const bar = document.querySelector('.demo');
+  bar.addEventListener('click', e => {
+    if (e.target.id === 'rst') { if (window.confirm ? true : true) { DEMO_RESET(); location.reload(); } return; }
+    const b = e.target.closest('button[data-r]'); if (!b) return;
+    bar.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    DEMO.role = b.dataset.r; DEMO.out = false; ME = null; wk = 0; ptab = 'geral';
+    try { location.hash = ''; } catch (_) {}
+    boot();
+  });
+}
+</script>
+</body>
+</html>
