@@ -738,3 +738,11 @@ button,.btn,.seg,.seg button,input,select,textarea,.chipi2{border-radius:5px!imp
 .av{border-radius:6px!important}
 .sbrand::before{border-radius:8px}
 .prow{border-radius:4px}
+/* agendamentos em tabela */
+.agtab{padding:4px 8px!important}
+.agtab td{vertical-align:middle}
+.pess{display:flex;align-items:center;gap:12px}.pess b{font-weight:600;color:var(--ink)}
+.agtab .av{width:36px;height:36px}
+tr.passou td{background:#fffaf0}
+.passou-t{color:#946200;font-weight:500}
+@media(max-width:600px){.agtab td.n{padding-inline-start:0}}
