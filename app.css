@@ -693,3 +693,32 @@ html,body{background:#f4f0fc!important}
 .agora{background:#ea4335!important}.agora::before{background:#ea4335!important}
 .legenda i{border:0!important;border-radius:4px!important;background-image:none!important}
 .lg-pago{background:#33b679!important}.lg-pend{background:#f6bf26!important}.lg-blk{background:#e5534b!important}.lg-goo{background:#8e8e93!important}
+
+/* ===== Tabelas no estilo da referência (Maipole): limpas, cabeçalho escuro sem fundo, status em pílula ===== */
+th,.finh{background:transparent!important;text-transform:none!important;letter-spacing:0!important;font-size:13px!important;font-weight:600!important;color:#2b2540!important;border-bottom:1px solid #ecebf1!important;padding:14px 14px!important}
+.finh{padding:14px 18px!important}
+td{padding:15px 14px;border-bottom:1px solid #f2f1f6;color:#3d3850}
+tr:last-child td{border-bottom:0}
+tr.click:hover td,.finr>summary:hover,.finr[open]>summary,.prow:hover,.agi:hover{background:#faf8ff!important}
+.tag{font-size:12px;padding:5px 12px;border-radius:999px;font-weight:500}
+.tag::before{display:none}
+.tag.p-pago,.tag.p-isento,.tag.s-confirmada{background:#dff5e9;color:#1e8a55}
+.tag.p-aberto,.tag.p-pendente{background:#fff3d1;color:#946200}
+.tag.p-vencido{background:#fde2e4;color:#c43a4b}
+.finr>summary .tag::after,.agi .tag::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);margin-left:4px;opacity:.6;display:none}
+/* abas com contagem */
+.finbar{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;background:#fff;border:1px solid #eeecf4;border-radius:24px;padding:18px 24px}
+.ftabs{display:flex;gap:22px;align-self:flex-end}
+.ftabs button{border:0;background:none;border-radius:0;padding:8px 2px;border-bottom:2.5px solid transparent;color:#9a96a8;font-weight:500;min-height:0;display:inline-flex;gap:8px}
+.ftabs button.on{color:#e5534b;border-bottom-color:#e5534b}
+.ftabs button:hover:not(:disabled){background:none;color:#2b2540}
+.cnt{font-style:normal;font-size:11px;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#d4d2dc;color:#fff;display:inline-grid;place-items:center;font-weight:600}
+.on .cnt.bad,.cnt.bad{background:#e5534b}.cnt.ok{background:#33b679}
+.ftabs button:not(.on) .cnt{background:#cfcdd8}
+/* rosca */
+.rosca{display:flex;align-items:center;gap:22px}
+.rosca ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rosca li{display:grid;grid-template-columns:12px 160px 44px auto;align-items:center;gap:8px;font-size:13px}
+.rosca li i{width:10px;height:10px;border-radius:50%}
+.rosca li b{font-weight:600}
+@media(max-width:760px){.rosca{flex-direction:column;align-items:flex-start}.rosca li{grid-template-columns:12px 1fr 40px}.rosca li .mut{display:none}}
