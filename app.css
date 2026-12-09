@@ -648,3 +648,5 @@ input:focus,select:focus,textarea:focus{border-color:var(--vinho);box-shadow:0 0
 .choice>svg,.lbrand{color:var(--vinho)!important}
 .choice:hover:not(:disabled){border-color:var(--vinho)!important}
 a{color:var(--vinho2)}
+.sbrand{padding-right:6px!important}.sbrand b{white-space:nowrap;font-size:20px!important}
+@media(max-width:860px){.sbrand{padding:4px 48px 4px 0!important}}
