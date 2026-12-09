@@ -746,3 +746,8 @@ button,.btn,.seg,.seg button,input,select,textarea,.chipi2{border-radius:5px!imp
 tr.passou td{background:#fffaf0}
 .passou-t{color:#946200;font-weight:500}
 @media(max-width:600px){.agtab td.n{padding-inline-start:0}}
+.agtab{overflow-x:auto}
+.agtab .pess b{white-space:nowrap}
+.agtab td:nth-child(3){min-width:190px}
+.agtab .tag{white-space:normal;line-height:1.35}
+.agtab td:nth-child(4){max-width:260px}
