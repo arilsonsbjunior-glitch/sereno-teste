@@ -650,3 +650,46 @@ input:focus,select:focus,textarea:focus{border-color:var(--vinho);box-shadow:0 0
 a{color:var(--vinho2)}
 .sbrand{padding-right:6px!important}.sbrand b{white-space:nowrap;font-size:20px!important}
 @media(max-width:860px){.sbrand{padding:4px 48px 4px 0!important}}
+
+/* ===== Mais cor: menu roxo, fundo lilás claro, agenda no estilo Google Agenda ===== */
+html,body{background:#f4f0fc!important}
+.main{background:transparent}
+/* menu lateral colorido */
+.side{background:linear-gradient(180deg,#4a2a86,#3a1f6e)!important;border-right:0!important;color:#fff}
+.sbrand b{color:#fff}.sbrand small{color:rgba(255,255,255,.65)}
+.sbrand::before{background:radial-gradient(circle at 50% 50%,#4a2a86 0 22%,transparent 23%),#fff;box-shadow:0 0 0 4px rgba(255,255,255,.18)}
+.side .nav a{color:rgba(255,255,255,.82)}
+.side .nav svg{color:#c9b3ff}
+.side .nav a:hover{background:rgba(255,255,255,.08)}
+.side .nav a.on{background:#fff;color:#3a1f6e;font-weight:600}
+.side .nav a.on svg{color:#905df4}
+.sfoot{border-top-color:rgba(255,255,255,.14)}
+.sfoot .who b{color:#fff}.sfoot .who .mut{color:rgba(255,255,255,.6)}
+.sfoot button{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+.sfoot button:hover:not(:disabled){background:rgba(255,255,255,.1)}
+.menub{color:#fff}
+.ngrp{color:rgba(255,255,255,.55)}
+
+/* agenda igual Google Agenda: quadradinhos cheios de cor, sem faixa lateral */
+.cal.big{border-radius:16px!important;background:#fff!important}
+.cal.big .calh>div{color:#70757a;font-size:11px;font-weight:500}
+.cal.big .calh b{font-size:24px;font-weight:400;color:#3c4043}
+.cal.big .calh .hoje{color:#905df4}
+.cal.big .calh .hoje b{width:44px;height:44px;font-size:22px;background:#905df4;color:#fff}
+.cal.big .calt span{color:#70757a;font-size:10.5px}
+.cal.big .cald{border-left:1px solid #dadce0}
+.cal.big .calc{border-bottom:1px solid #e8eaed}
+.cal.big .ev,.cal.big .ev.pend,.cal.big .ev.blk,.cal.big .ev.gbusy{border:0!important;border-left:0!important;border-radius:6px!important;box-shadow:0 1px 2px rgba(0,0,0,.12)!important;padding:4px 8px!important;background-image:none!important;left:2px!important;right:4px!important}
+.cal.big .ev{background:#33b679!important;color:#fff!important}
+.cal.big .ev b,.cal.big .ev span{color:#fff!important}
+.cal.big .ev.pend{background:#f6bf26!important;color:#3d2e00!important}
+.cal.big .ev.pend b,.cal.big .ev.pend span{color:#3d2e00!important}
+.cal.big .ev.blk{background:#e5534b!important;color:#fff!important}
+.cal.big .ev.blk b{color:#fff!important}
+.cal.big .ev.gbusy{background:#8e8e93!important;color:#fff!important}
+.cal.big .ev.canc{background:#e8eaed!important;color:#80868b!important;box-shadow:none!important}
+.cal.big .ev.canc b,.cal.big .ev.canc span{color:#80868b!important}
+.cal.big .ev:hover{filter:brightness(.95)}
+.agora{background:#ea4335!important}.agora::before{background:#ea4335!important}
+.legenda i{border:0!important;border-radius:4px!important;background-image:none!important}
+.lg-pago{background:#33b679!important}.lg-pend{background:#f6bf26!important}.lg-blk{background:#e5534b!important}.lg-goo{background:#8e8e93!important}
