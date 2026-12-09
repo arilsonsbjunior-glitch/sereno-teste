@@ -751,3 +751,9 @@ tr.passou td{background:#fffaf0}
 .agtab td:nth-child(3){min-width:190px}
 .agtab .tag{white-space:normal;line-height:1.35}
 .agtab td:nth-child(4){max-width:260px}
+/* cabeçalho das tabelas pintado */
+th,.finh{background:#ede4ff!important;color:#3a1f6e!important;border-bottom:0!important}
+thead th:first-child{border-radius:4px 0 0 4px}thead th:last-child{border-radius:0 4px 4px 0}
+.finh{border-radius:4px}
+.fin{padding:8px!important}
+.agtab{padding:8px!important}
