@@ -725,3 +725,16 @@ tr.click:hover td,.finr>summary:hover,.finr[open]>summary,.prow:hover,.agi:hover
 .ptit{font-family:var(--font)!important;font-size:13px!important;font-weight:600!important;color:#6d6880!important}
 .ftabs button.on{color:#3a1f6e;border-bottom-color:#905df4}
 .ftabs button.on .cnt:not(.bad):not(.ok){background:#905df4}
+
+/* ===== Cantos mais retos ===== */
+.glass,.card,.cal,.cal.big,.choice,.md,.finbar,.finnums>div,.kpi,.empty,.banner{border-radius:6px!important}
+button,.btn,.seg,.seg button,input,select,textarea,.chipi2{border-radius:5px!important}
+.side .nav a{border-radius:5px!important}
+.tag,.cnt{border-radius:4px!important}
+.cal.big .ev,.cal.big .ev.pend,.cal.big .ev.blk,.cal.big .ev.gbusy{border-radius:3px!important}
+.cal.big .calh .hoje b{border-radius:6px}
+.barra i{border-radius:3px 3px 0 0!important}
+.legenda i{border-radius:2px!important}
+.av{border-radius:6px!important}
+.sbrand::before{border-radius:8px}
+.prow{border-radius:4px}
