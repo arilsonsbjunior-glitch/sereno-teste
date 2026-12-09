@@ -594,3 +594,57 @@ td.s-realizada,td.s-agendada{color:var(--ink)}td.s-falta{color:var(--bad);font-w
 .chipi2{border-radius:999px!important}
 .legenda{font-size:12.5px;color:#8a8a8a}
 .cal.big .ev>span:nth-of-type(2){display:none}
+
+/* ===== Visual Healyra: lilás, títulos em Instrument Serif, texto em Geist, cantos bem arredondados ===== */
+:root{--font:"Geist Variable",Geist,"Inter Variable",system-ui,sans-serif;--titulo:"Instrument Serif",Georgia,serif;
+--ink:#09031c;--mut:#76767b;--vinho:#905df4;--vinho2:#7543e0;--vinhoL:#ede4ff;--vinhoM:#d9c8ff;--roxo:#43257a;--line:#ececf0;--soft:#f6f4fb}
+body{font-family:var(--font);color:var(--ink);background:#fff!important}
+h1,.top h1,.agt1 h1,.phead h1,.login h1,.sbrand b{font-family:var(--titulo)!important;font-weight:400!important;letter-spacing:-.01em!important}
+.top h1,.agt1 h1,.phead h1{font-size:40px!important;line-height:1.05}
+.login h1{font-size:44px!important}
+.sec>h2,.fin h2,section h2{font-family:var(--titulo);font-weight:400;font-size:24px;letter-spacing:0}
+.agd h2,.ptit,.finh{font-family:var(--font)}
+.ptit{font-size:13px!important}
+/* botões em pílula */
+button,.btn{border-radius:999px;font-weight:500;padding:8px 18px}
+.btn.sm,button.sm{padding:5px 14px}
+.pri,.vinho{background:var(--vinho)!important;border-color:var(--vinho)!important;box-shadow:none}
+.pri:hover:not(:disabled),.vinho:hover:not(:disabled){background:var(--vinho2)!important}
+input,select,textarea{border-radius:14px;border-color:#e6e4ee}
+input:focus,select:focus,textarea:focus{border-color:var(--vinho);box-shadow:0 0 0 4px rgba(144,93,244,.14)}
+/* cartões */
+.glass,.card,.cal,.cal.big,.choice,.md{border-radius:24px!important;border-color:#eeecf4!important;box-shadow:0 1px 2px rgba(9,3,28,.03)!important}
+.finnums>div{border-radius:16px;background:var(--soft);border-color:transparent}
+.seg{border-radius:999px!important;background:#f3f0fa!important}.seg button{border-radius:999px!important}
+/* menu lateral */
+.side{background:#fff}
+.sbrand{display:grid!important;grid-template-columns:36px 1fr;column-gap:10px;align-items:center;padding:0 40px 22px 6px!important}
+.sbrand::before{content:"";grid-row:span 2;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#fff 0 22%,transparent 23%),var(--vinho);box-shadow:0 0 0 4px var(--vinhoL)}
+.sbrand b{font-size:21px!important;line-height:1}
+.sbrand small{margin:0}
+.side .nav a{border-radius:999px;padding:8px 14px}
+.side .nav a:hover{background:var(--soft)}
+.side .nav a.on{background:var(--vinhoL);color:var(--roxo);font-weight:500}
+.side .nav a.on svg{color:var(--vinho)}
+/* etiquetas e listas */
+.av{border-radius:50%}
+.agd h2{background:var(--soft);color:#6d6880}
+.finh,th{background:var(--soft)!important;color:#6d6880}
+.prow:hover,.agi:hover,tr.click:hover td,.finr>summary:hover,.finr[open]>summary{background:#faf8fe}
+.finr[open]>summary b{color:var(--roxo)}
+.ptabs button.on{color:var(--roxo);border-bottom-color:var(--vinho)}
+.voltar:hover{color:var(--vinho)}
+/* agenda */
+.cal.big .calh .hoje{color:var(--vinho)}
+.cal.big .calh .hoje b{background:var(--vinho)}
+.cal.big .ev{background:var(--vinhoL);border-left-color:var(--vinho);border-radius:10px;box-shadow:none;color:var(--roxo)}
+.cal.big .ev b{color:var(--roxo)}.cal.big .ev span{color:#6a4fa8}
+.cal.big .calc:hover{background:#faf8fe}
+.lg-pago{background:var(--vinhoL)!important;border-left:3px solid var(--vinho)!important}
+/* financeiro */
+.barra i{background:var(--vinhoM);border-radius:10px 10px 0 0}
+.barra.atual i{background:var(--vinho)}
+/* entrada */
+.choice>svg,.lbrand{color:var(--vinho)!important}
+.choice:hover:not(:disabled){border-color:var(--vinho)!important}
+a{color:var(--vinho2)}
