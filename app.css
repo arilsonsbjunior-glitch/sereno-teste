@@ -722,3 +722,6 @@ tr.click:hover td,.finr>summary:hover,.finr[open]>summary,.prow:hover,.agi:hover
 .rosca li i{width:10px;height:10px;border-radius:50%}
 .rosca li b{font-weight:600}
 @media(max-width:760px){.rosca{flex-direction:column;align-items:flex-start}.rosca li{grid-template-columns:12px 1fr 40px}.rosca li .mut{display:none}}
+.ptit{font-family:var(--font)!important;font-size:13px!important;font-weight:600!important;color:#6d6880!important}
+.ftabs button.on{color:#3a1f6e;border-bottom-color:#905df4}
+.ftabs button.on .cnt:not(.bad):not(.ok){background:#905df4}
